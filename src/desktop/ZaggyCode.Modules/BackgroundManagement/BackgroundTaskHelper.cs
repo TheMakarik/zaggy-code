@@ -43,7 +43,7 @@ public sealed class BackgroundTaskHelper(
 
             if (backgroundTask.HasNoProgress)
             {
-                logger.LogDebug("Фоновая задача «{name}»: {description}",
+                logger.LogDebug("Фоновая задача «{name}»: {description} (анимация)",
                     taskNames.GetName(move.Kind),
                     move.DescriptionOfNextMove);
                 return;

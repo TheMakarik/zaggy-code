@@ -14,6 +14,10 @@ public sealed class SettingsStorage<T>(
     : ISettingsStorage<T>
     where T : class, INotifyPropertyChanged
 {
+    private const double WaitPhasePercent = 70;
+    private const string WaitDescription = "Ожидание изменений";
+    private const string SaveDescription = "Сохранение";
+
     private readonly ILogger _logger = logger;
     private readonly Lock _stateLock = new();
     private readonly Lock _flashLock = new();
@@ -118,22 +122,35 @@ public sealed class SettingsStorage<T>(
         backgroundTaskHelper.StartBackground(new BackgroundTaskStartDto
         {
             Kind = backgroundKind,
-            HasNoProgress = true,
-            DelegateToStart = _ => FlashCoreAsync(waitBeforeFlash)
+            HasNoProgress = !waitBeforeFlash,
+            FirstDescription = WaitDescription,
+            Description = SaveDescription,
+            DelegateToStart = progress => FlashCoreAsync(waitBeforeFlash, progress)
         });
     }
 
-    private async Task FlashCoreAsync(bool waitBeforeFlash)
+    private async Task FlashCoreAsync(bool waitBeforeFlash, IProgress<BackgroundProgressMove> progress)
     {
         if (!waitBeforeFlash)
         {
+            ReportProgress(progress, 0, SaveDescription);
             await FlushOrLogAsync();
+            ReportProgress(progress, 100, SaveDescription);
             return;
         }
 
-        if (await WaitForChangesToSettleAsync())
-            await FlushOrLogAsync();
+        ReportProgress(progress, 0, WaitDescription);
+
+        if (!await WaitForChangesToSettleAsync())
+            return;
+
+        ReportProgress(progress, WaitPhasePercent, SaveDescription);
+        await FlushOrLogAsync();
+        ReportProgress(progress, 100, SaveDescription);
     }
+
+    private void ReportProgress(IProgress<BackgroundProgressMove> progress, double percent, string description)
+        => progress.Report(new BackgroundProgressMove(percent, backgroundKind, description));
 
     private async Task<bool> WaitForChangesToSettleAsync()
     {

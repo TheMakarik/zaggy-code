@@ -23,6 +23,8 @@ public sealed class RobotGameEngineFactory(
         backgroundTaskHelper.StartBackground(new BackgroundTaskStartDto
         {
             Kind = LoadingTaskKind,
+            FirstDescription = "Загрузка игрового движка",
+            Description = "Загрузка игрового движка",
             DelegateToStart = progress =>
             {
                 CreateEngine(dto, cancellationToken, progress, completion);

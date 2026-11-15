@@ -11,6 +11,8 @@ public static class BackgroundTaskDtoExtensions
             Kind = dto.Kind,
             Task = task,
             HasNoProgress = dto.HasNoProgress,
+            FirstDescription = dto.FirstDescription,
+            Description = dto.Description,
             Progress = progress
         };
     }

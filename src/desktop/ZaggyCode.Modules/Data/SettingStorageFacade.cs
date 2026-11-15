@@ -54,6 +54,8 @@ public sealed class SettingStorageFacade(
         {
             Kind = kind,
             HasNoProgress = false,
+            FirstDescription = steps[0].Description,
+            Description = steps[0].Description,
             DelegateToStart = progress => RunSequentiallyAsync(progress, kind, operation, steps)
         }).Task;
 
