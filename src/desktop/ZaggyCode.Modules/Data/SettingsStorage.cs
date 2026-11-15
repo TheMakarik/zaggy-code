@@ -14,7 +14,6 @@ public sealed class SettingsStorage<T>(
     : ISettingsStorage<T>
     where T : class, INotifyPropertyChanged
 {
-    private const double WaitPhasePercent = 70;
     private const string WaitDescription = "Ожидание изменений";
     private const string SaveDescription = "Сохранение";
 
@@ -122,35 +121,24 @@ public sealed class SettingsStorage<T>(
         backgroundTaskHelper.StartBackground(new BackgroundTaskStartDto
         {
             Kind = backgroundKind,
-            HasNoProgress = !waitBeforeFlash,
-            FirstDescription = WaitDescription,
+            HasNoProgress = true,
+            FirstDescription = waitBeforeFlash ? WaitDescription : SaveDescription,
             Description = SaveDescription,
-            DelegateToStart = progress => FlashCoreAsync(waitBeforeFlash, progress)
+            DelegateToStart = _ => FlashCoreAsync(waitBeforeFlash)
         });
     }
 
-    private async Task FlashCoreAsync(bool waitBeforeFlash, IProgress<BackgroundProgressMove> progress)
+    private async Task FlashCoreAsync(bool waitBeforeFlash)
     {
         if (!waitBeforeFlash)
         {
-            ReportProgress(progress, 0, SaveDescription);
             await FlushOrLogAsync();
-            ReportProgress(progress, 100, SaveDescription);
             return;
         }
 
-        ReportProgress(progress, 0, WaitDescription);
-
-        if (!await WaitForChangesToSettleAsync())
-            return;
-
-        ReportProgress(progress, WaitPhasePercent, SaveDescription);
-        await FlushOrLogAsync();
-        ReportProgress(progress, 100, SaveDescription);
+        if (await WaitForChangesToSettleAsync())
+            await FlushOrLogAsync();
     }
-
-    private void ReportProgress(IProgress<BackgroundProgressMove> progress, double percent, string description)
-        => progress.Report(new BackgroundProgressMove(percent, backgroundKind, description));
 
     private async Task<bool> WaitForChangesToSettleAsync()
     {
