@@ -39,5 +39,6 @@
     <StyleInclude Source="/Views/Styles/Settings/SettingsThemeButton.axaml" />
     <StyleInclude Source="/Views/Styles/Settings/SettingsFooterButton.axaml" />
     <StyleInclude Source="/Views/Styles/Settings/SettingsFontButton.axaml" />
+    <StyleInclude Source="/Views/Styles/Common/BackgroundTaskProgress.axaml" />
     <StyleInclude Source="/Views/Styles/Settings/SettingsToast.axaml" />
 </Styles>

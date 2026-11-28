@@ -72,7 +72,16 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
         CodeThemeMenu.InvalidateVisual();
 
         AttachGameProxies();
+        AttachFooterStatus();
         RegisterInteractionHandlers();
+    }
+
+    private void AttachFooterStatus()
+    {
+        if (FooterStatusHost.Content is not null)
+            return;
+
+        FooterStatusHost.Content = new BackgroundTasksControl();
     }
 
     private void AttachGameProxies()
@@ -337,6 +346,12 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
 
     private void ShowToast(ToastRequest request)
     {
+        if (!Dispatcher.UIThread.CheckAccess())
+        {
+            Dispatcher.UIThread.Post(() => ShowToast(request));
+            return;
+        }
+
         if (request.ShowRevertAction)
         {
             SettingsToast.Show(

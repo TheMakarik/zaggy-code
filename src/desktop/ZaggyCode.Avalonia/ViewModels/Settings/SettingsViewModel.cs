@@ -84,6 +84,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
     {
         _logger.LogInformation("Сохранение настроек");
         await _storageFacade.FlashAllAtBackground();
+        UpdateChangeFlags();
         MessageBus.Current.SendMessage(new SettingsSavedMessage());
     }
 
@@ -95,13 +96,17 @@ public sealed partial class SettingsViewModel : ViewModelBase
         await CloseSettingsInteraction.Handle(Unit.Default);
     }
 
-    public Task RevertAllChangesAsync()
-        => _storageFacade.RevertAllAtBackground();
+    public async Task RevertAllChangesAsync()
+    {
+        await _storageFacade.RevertAllAtBackground();
+        UpdateChangeFlags();
+    }
 
     [ReactiveCommand]
     private async Task ResetToDefaultsAsync()
     {
         await _storageFacade.ToDefaultAllAtBackground();
+        UpdateChangeFlags();
         MessageBus.Current.SendMessage(new SettingsResetMessage());
     }
 }

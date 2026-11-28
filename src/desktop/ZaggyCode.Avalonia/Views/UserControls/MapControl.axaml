@@ -1,0 +1,23 @@
+<UserControl
+    x:Class="ZaggyCode.Avalonia.Views.UserControls.MapControl"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    HorizontalContentAlignment="Stretch"
+    VerticalContentAlignment="Stretch">
+
+    <Canvas
+        HorizontalAlignment="Stretch"
+        VerticalAlignment="Stretch">
+        <Canvas x:Name="CellsCanvas" ZIndex="0" />
+        <Rectangle
+            Fill="#C8FFFFFF"
+            IsVisible="False"
+            x:Name="FlashOverlay"
+            ZIndex="1" />
+        <Image
+            IsVisible="False"
+            Stretch="Uniform"
+            x:Name="RobotImage"
+            ZIndex="2" />
+    </Canvas>
+</UserControl>

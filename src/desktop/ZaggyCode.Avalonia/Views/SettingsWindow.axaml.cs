@@ -35,10 +35,10 @@ public partial class SettingsWindow : ReactiveWindow<SettingsViewModel>
         };
 
         MessageBus.Current.Listen<SettingsSavedMessage>()
-            .Subscribe(_ => SettingsToast.Show("Настройки сохранены"));
+            .Subscribe(_ => Dispatcher.UIThread.Post(() => SettingsToast.Show("Настройки сохранены")));
 
         MessageBus.Current.Listen<SettingsResetMessage>()
-            .Subscribe(_ => SettingsToast.Show("Настройки сброшены"));
+            .Subscribe(_ => Dispatcher.UIThread.Post(() => SettingsToast.Show("Настройки сброшены")));
 
         this.DataContextChanged += (_, _) =>
         {

@@ -1,0 +1,121 @@
+<rxui:ReactiveUserControl
+    x:Class="ZaggyCode.Avalonia.Views.UserControls.BackgroundTasksControl"
+    x:DataType="vm:BackgroundTasksViewModel"
+    x:TypeArguments="vm:BackgroundTasksViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:converters="clr-namespace:ZaggyCode.Avalonia.Views.Converters.Common"
+    xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+    xmlns:rxui="http://reactiveui.net"
+    xmlns:vm="using:ZaggyCode.Avalonia.ViewModels.Main"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Panel>
+        <Button
+            Classes="footer-status"
+            Command="{Binding TogglePopupCommand}"
+            ToolTip.Tip="Фоновые задачи">
+            <StackPanel
+                Orientation="Horizontal"
+                Spacing="4">
+                <materialIcons:MaterialIcon
+                    Height="15.4"
+                    Kind="ProgressClock"
+                    VerticalAlignment="Center"
+                    Width="15.4" />
+                <TextBlock
+                    FontSize="12.1"
+                    Text="{Binding TasksCount, StringFormat='Фоновых задач: {0}'}"
+                    VerticalAlignment="Center" />
+            </StackPanel>
+        </Button>
+
+        <Popup
+            HorizontalOffset="0"
+            IsLightDismissEnabled="True"
+            IsOpen="{Binding IsPopupOpen, Mode=TwoWay}"
+            Placement="Top"
+            VerticalOffset="-4">
+            <Border
+                Background="{DynamicResource CardBackgroundBrush}"
+                BorderBrush="{DynamicResource BorderBrush}"
+                BorderThickness="1"
+                BoxShadow="0 4 16 0 #22000000"
+                CornerRadius="8"
+                Margin="0,0,7,0"
+                Padding="12"
+                Width="320">
+                <ScrollViewer MaxHeight="260">
+                    <Panel>
+                        <TextBlock
+                            FontSize="12"
+                            Foreground="{DynamicResource TextMutedBrush}"
+                            HorizontalAlignment="Center"
+                            IsVisible="{Binding HasNoTasks}"
+                            Margin="0,8"
+                            Text="Нет фоновых задач."
+                            TextAlignment="Center" />
+
+                        <ItemsControl
+                            IsVisible="{Binding HasNoTasks, Converter={converters:InverseBooleanConverter}}"
+                            ItemsSource="{Binding Tasks}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Spacing="10" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:BackgroundTaskItemViewModel">
+                                    <StackPanel Spacing="4">
+                                        <TextBlock
+                                            FontSize="12"
+                                            FontWeight="SemiBold"
+                                            Text="{Binding Name}"
+                                            TextWrapping="Wrap" />
+
+                                        <TextBlock
+                                            FontSize="11"
+                                            Foreground="{DynamicResource TextMutedBrush}"
+                                            IsVisible="{Binding HasDescription}"
+                                            Text="{Binding Description}"
+                                            TextWrapping="Wrap" />
+
+                                        <Panel
+                                            Classes="task-progress"
+                                            ClipToBounds="True"
+                                            Height="4">
+                                            <ProgressBar
+                                                Background="{DynamicResource HoverBackgroundBrush}"
+                                                CornerRadius="2"
+                                                Foreground="{DynamicResource AccentBrush}"
+                                                Height="4"
+                                                Maximum="100"
+                                                Minimum="0"
+                                                MinWidth="0"
+                                                Value="{Binding Percent}" />
+
+                                            <Border
+                                                Classes="task-progress-sheen"
+                                                IsVisible="{Binding IsAnimated}">
+                                                <Border.RenderTransform>
+                                                    <TranslateTransform />
+                                                </Border.RenderTransform>
+                                                <Border.Background>
+                                                    <LinearGradientBrush StartPoint="0%,50%" EndPoint="100%,50%">
+                                                        <GradientStop Color="#00FFFFFF" Offset="0" />
+                                                        <GradientStop Color="#55FFFFFF" Offset="0.5" />
+                                                        <GradientStop Color="#00FFFFFF" Offset="1" />
+                                                    </LinearGradientBrush>
+                                                </Border.Background>
+                                            </Border>
+                                        </Panel>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Panel>
+                </ScrollViewer>
+            </Border>
+        </Popup>
+    </Panel>
+</rxui:ReactiveUserControl>

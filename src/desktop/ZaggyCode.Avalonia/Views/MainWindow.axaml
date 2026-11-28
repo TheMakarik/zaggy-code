@@ -201,7 +201,10 @@
                     Spacing="7"
                     VerticalAlignment="Center">
 
-                    <Menu Classes="full-menu" IsVisible="{Binding #ThisWindow.Bounds.Width, Converter={converters:WidthToVisibilityConverter}, ConverterParameter='&gt;=900'}">
+                    <Menu
+                        Classes="full-menu"
+                        IsVisible="{Binding #ThisWindow.Bounds.Width, Converter={converters:WidthToVisibilityConverter}, ConverterParameter='&gt;=900'}"
+                        Margin="0,0,5,0">
                         <MenuItem Header="Уровни" Icon="{materialIcons:MaterialIconExt Kind=Games}">
                             <MenuItem Header="Открыть уровень из файловой системы" Icon="{materialIcons:MaterialIconExt Kind=Games}" />
                             <MenuItem Header="Создать уровень" Icon="{materialIcons:MaterialIconExt Kind=Create}" />
@@ -332,13 +335,15 @@
                                 Header="Использовать системную рамку окна"
                                 Icon="{materialIcons:MaterialIconExt Kind=WindowMaximize}"
                                 IsChecked="{Binding DataContext.UseOsDecoration, ElementName=ThisWindow}"
-                                Theme="{StaticResource ZaggyToggleMenuItem}" />
+                                Theme="{StaticResource ZaggyToggleMenuItem}"
+                                    ToggleType="CheckBox" />
                             <MenuItem
                                 Command="{Binding DataContext.ChangeTerminalVisibilityCommand, ElementName=ThisWindow}"
                                 Header="Терминал"
                                 Icon="{materialIcons:MaterialIconExt Kind=Terminal}"
                                 IsChecked="{Binding DataContext.IsTerminalVisible, ElementName=ThisWindow}"
-                                Theme="{StaticResource ZaggyToggleMenuItem}" />
+                                Theme="{StaticResource ZaggyToggleMenuItem}"
+                                    ToggleType="CheckBox" />
                             <MenuItem Header="Текст" Icon="{materialIcons:MaterialIconExt Kind=FontSize}">
                                 <MenuItem
                                     Command="{Binding IncrementEditorFontSizeCommand}"
@@ -372,30 +377,35 @@
                                 <MenuItem
                                     Header="Подавлять ввод и вывод"
                                     Icon="{materialIcons:MaterialIconExt Kind=ConsoleLine}"
-                                    IsChecked="{Binding DataContext.PythonSettings.SupressIo, ElementName=ThisWindow, Mode=TwoWay}"
-                                    Theme="{StaticResource ZaggyToggleMenuItem}" />
+                                    IsChecked="{Binding PythonSettings.SupressIo, Mode=TwoWay}"
+                                    Theme="{StaticResource ZaggyToggleMenuItem}"
+                                    ToggleType="CheckBox" />
                                 <MenuItem
                                     Header="Использовать явную точку входа"
                                     Icon="{materialIcons:MaterialIconExt Kind=Console}"
-                                    IsChecked="{Binding DataContext.PythonSettings.UseEntryFunction, ElementName=ThisWindow, Mode=TwoWay}"
-                                    Theme="{StaticResource ZaggyToggleMenuItem}" />
+                                    IsChecked="{Binding PythonSettings.UseEntryFunction, Mode=TwoWay}"
+                                    Theme="{StaticResource ZaggyToggleMenuItem}"
+                                    ToggleType="CheckBox" />
                             </MenuItem>
                             <MenuItem Header="C#" Icon="{materialIcons:MaterialIconExt Kind=LanguageCsharp}">
                                 <MenuItem
                                     Header="Использовать операторы верхнего уровня"
                                     Icon="{materialIcons:MaterialIconExt Kind=FormatListNumbered}"
-                                    IsChecked="{Binding DataContext.CSharpSettings.UseTopLevelStatements, ElementName=ThisWindow, Mode=TwoWay}"
-                                    Theme="{StaticResource ZaggyToggleMenuItem}" />
+                                    IsChecked="{Binding CSharpSettings.UseTopLevelStatements, Mode=TwoWay}"
+                                    Theme="{StaticResource ZaggyToggleMenuItem}"
+                                    ToggleType="CheckBox" />
                                 <MenuItem
                                     Header="Использовать неявные using"
                                     Icon="{materialIcons:MaterialIconExt Kind=Import}"
-                                    IsChecked="{Binding DataContext.CSharpSettings.EnableImplicitUsings, ElementName=ThisWindow, Mode=TwoWay}"
-                                    Theme="{StaticResource ZaggyToggleMenuItem}" />
+                                    IsChecked="{Binding CSharpSettings.EnableImplicitUsings, Mode=TwoWay}"
+                                    Theme="{StaticResource ZaggyToggleMenuItem}"
+                                    ToggleType="CheckBox" />
                                 <MenuItem
                                     Header="Подавлять ввод и вывод"
                                     Icon="{materialIcons:MaterialIconExt Kind=ConsoleLine}"
-                                    IsChecked="{Binding DataContext.CSharpSettings.BlockIo, ElementName=ThisWindow, Mode=TwoWay}"
-                                    Theme="{StaticResource ZaggyToggleMenuItem}" />
+                                    IsChecked="{Binding CSharpSettings.BlockIo, Mode=TwoWay}"
+                                    Theme="{StaticResource ZaggyToggleMenuItem}"
+                                    ToggleType="CheckBox" />
                             </MenuItem>
                         </MenuItem>
 
@@ -413,6 +423,7 @@
                     <Menu
                         Classes="compact-menu"
                         IsVisible="{Binding #ThisWindow.Bounds.Width, Converter={converters:WidthToVisibilityConverter}, ConverterParameter='&lt;900'}"
+                        Margin="0,0,5,0"
                         ToolTip.Tip="Меню">
                         <MenuItem Background="Transparent" Padding="9">
                             <MenuItem.Header>
@@ -552,13 +563,15 @@
                                     Header="Использовать системную рамку окна"
                                     Icon="{materialIcons:MaterialIconExt Kind=WindowMaximize}"
                                     IsChecked="{Binding DataContext.UseOsDecoration, ElementName=ThisWindow}"
-                                    Theme="{StaticResource ZaggyToggleMenuItem}" />
+                                    Theme="{StaticResource ZaggyToggleMenuItem}"
+                                    ToggleType="CheckBox" />
                                 <MenuItem
                                     Command="{Binding DataContext.ChangeTerminalVisibilityCommand, ElementName=ThisWindow}"
                                     Header="Терминал"
                                     Icon="{materialIcons:MaterialIconExt Kind=Terminal}"
                                     IsChecked="{Binding DataContext.IsTerminalVisible, ElementName=ThisWindow}"
-                                    Theme="{StaticResource ZaggyToggleMenuItem}" />
+                                    Theme="{StaticResource ZaggyToggleMenuItem}"
+                                    ToggleType="CheckBox" />
                                 <MenuItem Header="Текст" Icon="{materialIcons:MaterialIconExt Kind=FontSize}">
                                     <MenuItem
                                         Command="{Binding IncrementEditorFontSizeCommand}"
@@ -592,30 +605,35 @@
                                     <MenuItem
                                         Header="Подавлять ввод и вывод"
                                         Icon="{materialIcons:MaterialIconExt Kind=ConsoleLine}"
-                                        IsChecked="{Binding DataContext.PythonSettings.SupressIo, ElementName=ThisWindow, Mode=TwoWay}"
-                                        Theme="{StaticResource ZaggyToggleMenuItem}" />
+                                        IsChecked="{Binding PythonSettings.SupressIo, Mode=TwoWay}"
+                                        Theme="{StaticResource ZaggyToggleMenuItem}"
+                                    ToggleType="CheckBox" />
                                     <MenuItem
                                         Header="Использовать явную точку входа"
                                         Icon="{materialIcons:MaterialIconExt Kind=Console}"
-                                        IsChecked="{Binding DataContext.PythonSettings.UseEntryFunction, ElementName=ThisWindow, Mode=TwoWay}"
-                                        Theme="{StaticResource ZaggyToggleMenuItem}" />
+                                        IsChecked="{Binding PythonSettings.UseEntryFunction, Mode=TwoWay}"
+                                        Theme="{StaticResource ZaggyToggleMenuItem}"
+                                    ToggleType="CheckBox" />
                                 </MenuItem>
                                 <MenuItem Header="C#" Icon="{materialIcons:MaterialIconExt Kind=LanguageCsharp}">
                                     <MenuItem
                                         Header="Использовать операторы верхнего уровня"
                                         Icon="{materialIcons:MaterialIconExt Kind=FormatListNumbered}"
-                                        IsChecked="{Binding DataContext.CSharpSettings.UseTopLevelStatements, ElementName=ThisWindow, Mode=TwoWay}"
-                                        Theme="{StaticResource ZaggyToggleMenuItem}" />
+                                        IsChecked="{Binding CSharpSettings.UseTopLevelStatements, Mode=TwoWay}"
+                                        Theme="{StaticResource ZaggyToggleMenuItem}"
+                                    ToggleType="CheckBox" />
                                     <MenuItem
                                         Header="Использовать неявные using"
                                         Icon="{materialIcons:MaterialIconExt Kind=Import}"
-                                        IsChecked="{Binding DataContext.CSharpSettings.EnableImplicitUsings, ElementName=ThisWindow, Mode=TwoWay}"
-                                        Theme="{StaticResource ZaggyToggleMenuItem}" />
+                                        IsChecked="{Binding CSharpSettings.EnableImplicitUsings, Mode=TwoWay}"
+                                        Theme="{StaticResource ZaggyToggleMenuItem}"
+                                    ToggleType="CheckBox" />
                                     <MenuItem
                                         Header="Подавлять ввод и вывод"
                                         Icon="{materialIcons:MaterialIconExt Kind=ConsoleLine}"
-                                        IsChecked="{Binding DataContext.CSharpSettings.BlockIo, ElementName=ThisWindow, Mode=TwoWay}"
-                                        Theme="{StaticResource ZaggyToggleMenuItem}" />
+                                        IsChecked="{Binding CSharpSettings.BlockIo, Mode=TwoWay}"
+                                        Theme="{StaticResource ZaggyToggleMenuItem}"
+                                    ToggleType="CheckBox" />
                                 </MenuItem>
                             </MenuItem>
 
@@ -969,11 +987,19 @@
             Classes="footer-bar"
             Grid.Column="1"
             Grid.Row="5"
-            Padding="10,3">
-            <TextBlock
-                FontSize="12"
-                Name="FooterText"
-                VerticalAlignment="Center" />
+            Padding="11,3.3">
+            <Grid>
+                <TextBlock
+                    FontSize="13.2"
+                    HorizontalAlignment="Left"
+                    Name="FooterText"
+                    Text="{Binding FooterGameInfo}"
+                    VerticalAlignment="Center" />
+                <ContentControl
+                    x:Name="FooterStatusHost"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Center" />
+            </Grid>
         </Border>
 
         <controls:SettingsToast

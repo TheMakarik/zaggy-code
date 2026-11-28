@@ -12,4 +12,9 @@
         <Setter Property="FontSize" Value="13" />
         <Setter Property="CornerRadius" Value="{DynamicResource ButtonCornerRadius}" />
     </Style>
+
+    <!--  Отступ только у текста верхнего пункта меню, не у пунктов в попапе  -->
+    <Style Selector="Menu.full-menu &gt; MenuItem /template/ ContentPresenter#PART_HeaderPresenter">
+        <Setter Property="Margin" Value="0,0,7,0" />
+    </Style>
 </Styles>
