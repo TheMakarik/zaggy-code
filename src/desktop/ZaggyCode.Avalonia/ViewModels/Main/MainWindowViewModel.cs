@@ -20,6 +20,8 @@ public partial class MainWindowViewModel : ViewModelBase
     [Reactive] private int _textEditorFontSize;
     [Reactive] private int _terminalFontSize;
     [Reactive] private bool _isDescriptionVisible;
+    [Reactive] private int _attempts;
+    [Reactive] private string _codeTheme = string.Empty;
 
     #endregion
 
@@ -34,7 +36,7 @@ public partial class MainWindowViewModel : ViewModelBase
     public bool IsHorizontalSidebarVisible => IsSidebarTop;
     public int SidebarColumn => IsSidebarRight ? 2 : 0;
     public int SidebarRow => IsSidebarTop ? 2 : 4;
-    public string CodeTheme { get; private set; }
+
     public PythonSettings PythonSettings => _pythonSettingsStorage.Value;
     public CSharpSettings CSharpSettings => _csharpSettingsStorage.Value;
     public PopupOptions PopupOptions { get; }
@@ -42,6 +44,18 @@ public partial class MainWindowViewModel : ViewModelBase
     public ObservableCollection<LanguageItem> AvailableLanguages { get; } = [];
     public ObservableCollection<MapNumberItem> MapNumbers { get; } = [];
     public IOptions<ZaggyAssetsOptions> ZaggyAssets { get; init; }
+
+    public string FooterGameInfo =>
+        $"{CurrentRobotGame.Name} - Карта №{CurrentMapNumber} - Всего попыток: {Attempts}";
+
+    private int CurrentMapNumber
+    {
+        get
+        {
+            var index = CurrentRobotGame.Maps.IndexOf(CurrentRobotMap);
+            return index < 0 ? 1 : index + 1;
+        }
+    }
 
     public bool IsCodeVisible => !IsDescriptionVisible;
     public string DescriptionToggleToolTip => IsDescriptionVisible
@@ -91,6 +105,7 @@ public partial class MainWindowViewModel : ViewModelBase
     private readonly IRobotGameEngineFactory _robotGameEngineFactory;
     private readonly IRobotGameTerminalProxy _robotGameTerminalProxy;
     private readonly IServiceProvider _serviceProvider;
+    private readonly IBackgroundTaskHelper _backgroundTaskHelper;
     private readonly ISettingsStorage<StateSettings> _stateSettingsStorage;
     private readonly ISettingsStorage<ViewSettings> _viewSettingsStorage;
     private readonly ISettingsStorage<PythonSettings> _pythonSettingsStorage;
@@ -103,7 +118,11 @@ public partial class MainWindowViewModel : ViewModelBase
     private readonly IOptions<MapOptions> _mapOptions;
     private readonly IOptions<SpeedMillisecondsOptions> _speedOptions;
     private readonly ILogger<MainWindowViewModel> _logger;
+    private const int TerminalStreamsRetryMilliseconds = 100;
+
     private readonly object _executionLock = new();
+    private IRobotGameEngine? _robotGameEngine;
+    private Task<IRobotGameEngine>? _robotGameEngineCreation;
     private CancellationTokenSource? _cancellationTokenSource;
 
     #endregion
@@ -115,6 +134,7 @@ public partial class MainWindowViewModel : ViewModelBase
         IRobotGameEngineFactory robotGameEngineFactory,
         IRobotGameTerminalProxy robotGameTerminalProxy,
         IServiceProvider serviceProvider,
+        IBackgroundTaskHelper backgroundTaskHelper,
         IOptions<ZaggyAssetsOptions> zaggyAssets,
         ISettingsStorage<StateSettings> stateSettingsStorage,
         ISettingsStorage<ViewSettings> viewSettingsStorage,
@@ -132,6 +152,7 @@ public partial class MainWindowViewModel : ViewModelBase
         _robotGameEngineFactory = robotGameEngineFactory;
         _robotGameTerminalProxy = robotGameTerminalProxy;
         _serviceProvider = serviceProvider;
+        _backgroundTaskHelper = backgroundTaskHelper;
         ZaggyAssets = zaggyAssets;
         _logger = logger;
         _fontSizeOptions = textFontSize;
@@ -164,12 +185,19 @@ public partial class MainWindowViewModel : ViewModelBase
         CurrentRobotMap = CurrentRobotGame.Maps[0];
         MapNumbers[0].IsSelected = true;
 
+        StartRobotGameEngineCreation();
         InitializeMessageBusSubscriptions();
         InitializeAvailableCodeThemes();
         InitializeAvailableLanguages();
         InitializeLanguageSelection();
         InitializeStorageSynchronization();
         ObserveSettingsStorages();
+
+        this.WhenAnyValue(vm => vm.Attempts)
+            .Subscribe(_ => this.RaisePropertyChanged(nameof(FooterGameInfo)));
+
+        this.WhenAnyValue(vm => vm.CurrentRobotMap)
+            .Subscribe(_ => this.RaisePropertyChanged(nameof(FooterGameInfo)));
 
         this.WhenAnyValue(vm => vm.IsDescriptionVisible)
             .Subscribe(_ =>
@@ -330,12 +358,40 @@ public partial class MainWindowViewModel : ViewModelBase
 
     private void InitializeStorageSynchronization()
     {
+        this.WhenAnyValue(vm => vm.CodeTheme)
+            .Where(theme => theme != _viewSettingsStorage.Value.CodeTheme)
+            .Subscribe(theme =>
+            {
+                _viewSettingsStorage.Value.CodeTheme = theme;
+                SaveViewSettingsInBackground();
+            });
+
+        this.WhenAnyValue(vm => vm.SidebarPosition)
+            .Subscribe(position =>
+            {
+                if (position != _viewSettingsStorage.Value.SidebarPosition)
+                {
+                    _viewSettingsStorage.Value.SidebarPosition = position;
+                    SaveViewSettingsInBackground();
+                }
+
+                RaiseSidebarLayoutChanged();
+            });
+
+        this.WhenAnyValue(vm => vm.UseOsDecoration)
+            .Where(useOsDecoration => useOsDecoration != _viewSettingsStorage.Value.UseSystemTitleBar)
+            .Subscribe(useOsDecoration =>
+            {
+                _viewSettingsStorage.Value.UseSystemTitleBar = useOsDecoration;
+                SaveViewSettingsInBackground();
+            });
+
         this.WhenAnyValue(vm => vm.TextEditorFontSize)
             .Where(size => size != _viewSettingsStorage.Value.CodeFontSize)
             .Subscribe(size =>
             {
                 _viewSettingsStorage.Value.CodeFontSize = size;
-                _viewSettingsStorage.FlashAtBackground(true);
+                SaveViewSettingsInBackground();
             });
 
         this.WhenAnyValue(vm => vm.TerminalFontSize)
@@ -343,20 +399,7 @@ public partial class MainWindowViewModel : ViewModelBase
             .Subscribe(size =>
             {
                 _viewSettingsStorage.Value.TerminalFontSize = size;
-                _viewSettingsStorage.FlashAtBackground(true);
-            });
-
-        this.WhenAnyValue(vm => vm.UseOsDecoration)
-            .Where(useOsDecoration => useOsDecoration != _viewSettingsStorage.Value.UseSystemTitleBar)
-            .Subscribe(_ => _viewSettingsStorage.Value.UseSystemTitleBar = _useOsDecoration);
-
-        this.WhenAnyValue(vm => vm.SidebarPosition)
-            .Subscribe(position =>
-            {
-                if (position != _viewSettingsStorage.Value.SidebarPosition)
-                    _viewSettingsStorage.Value.SidebarPosition = position;
-
-                RaiseSidebarLayoutChanged();
+                SaveViewSettingsInBackground();
             });
 
         this.WhenAnyValue(vm => vm.ExecutionSpeed)
@@ -368,10 +411,78 @@ public partial class MainWindowViewModel : ViewModelBase
             .Subscribe(_ => _stateSettingsStorage.Value.LastLanguage = _selectedLanguage);
     }
 
+    private void StartRobotGameEngineCreation()
+    {
+        _robotGameEngineCreation = CreateRobotGameEngineAsync();
+
+        // Поле заполняется продолжением фоновой задачи создания движка.
+        _ = _robotGameEngineCreation.ContinueWith(
+            task => _robotGameEngine = task.Result,
+            CancellationToken.None,
+            TaskContinuationOptions.OnlyOnRanToCompletion,
+            TaskScheduler.Default);
+    }
+
+    private async Task<IRobotGameEngine> CreateRobotGameEngineAsync()
+    {
+        var (input, output) = await WaitForTerminalStreamsAsync();
+
+        var engineDto = new RobotGameEngineInitDto
+        {
+            Input = input,
+            Output = output,
+            Language = SelectedLanguage,
+            Speed = ExecutionSpeed,
+            Map = CurrentRobotMap
+        };
+
+        return await _robotGameEngineFactory.CreateAsync(engineDto);
+    }
+
+    private async Task<(TextReader Input, TextWriter Output)> WaitForTerminalStreamsAsync()
+    {
+        while (true)
+        {
+            try
+            {
+                return await GetTerminalStreams.Handle(Unit.Default);
+            }
+            catch (Exception exception)
+            {
+                // View регистрирует обработчик уже после создания ViewModel — ждём его появления.
+                _logger.LogDebug(exception, "Потоки терминала ещё не готовы, повтор через 100 мс");
+                await Task.Delay(TerminalStreamsRetryMilliseconds);
+            }
+        }
+    }
+
+    private async Task<IRobotGameEngine> GetRobotGameEngineAsync()
+    {
+        var engine = _robotGameEngine ?? await _robotGameEngineCreation!;
+
+        engine.State.Speed = ExecutionSpeed;
+        engine.State.Language = SelectedLanguage;
+        engine.State.Map = CurrentRobotMap;
+
+        return engine;
+    }
+
     private void ObserveSettingsStorages()
     {
         _viewSettingsStorage.Value.PropertyChanged += (_, args) => ApplyViewSettingsChange(args.PropertyName);
         _stateSettingsStorage.Value.PropertyChanged += (_, args) => ApplyStateSettingsChange(args.PropertyName);
+
+        _pythonSettingsStorage.Value.PropertyChanged += (_, _) =>
+        {
+            this.RaisePropertyChanged(nameof(PythonSettings));
+            _pythonSettingsStorage.FlashAtBackground(true);
+        };
+
+        _csharpSettingsStorage.Value.PropertyChanged += (_, _) =>
+        {
+            this.RaisePropertyChanged(nameof(CSharpSettings));
+            _csharpSettingsStorage.FlashAtBackground(true);
+        };
     }
 
     private void ApplyViewSettingsChange(string? propertyName)
@@ -388,12 +499,15 @@ public partial class MainWindowViewModel : ViewModelBase
                 break;
             case nameof(ViewSettings.UseSystemTitleBar):
                 UseOsDecoration = _viewSettingsStorage.Value.UseSystemTitleBar;
+                _viewSettingsStorage.FlashAtBackground(true);
                 break;
             case nameof(ViewSettings.SidebarPosition):
                 SidebarPosition = _viewSettingsStorage.Value.SidebarPosition;
+                _viewSettingsStorage.FlashAtBackground(true);
                 break;
             case nameof(ViewSettings.CodeTheme):
                 CodeTheme = _viewSettingsStorage.Value.CodeTheme;
+                _viewSettingsStorage.FlashAtBackground(true);
                 break;
         }
     }
@@ -404,9 +518,11 @@ public partial class MainWindowViewModel : ViewModelBase
         {
             case nameof(StateSettings.LastSpeed):
                 ExecutionSpeed = _stateSettingsStorage.Value.LastSpeed;
+                _stateSettingsStorage.FlashAtBackground(true);
                 break;
             case nameof(StateSettings.LastLanguage):
                 SelectedLanguage = _stateSettingsStorage.Value.LastLanguage;
+                _stateSettingsStorage.FlashAtBackground(true);
                 break;
         }
     }
@@ -562,7 +678,7 @@ public partial class MainWindowViewModel : ViewModelBase
 
     [ReactiveCommand]
     private void SelectCodeTheme(string themeName)
-        => _viewSettingsStorage.Value.CodeTheme = themeName;
+        => CodeTheme = themeName;
 
     [ReactiveCommand]
     private async Task OpenAboutAsync()
@@ -587,15 +703,31 @@ public partial class MainWindowViewModel : ViewModelBase
         => _viewSettingsStorage.Revert();
 
     public void FlushViewSettings()
-        => _viewSettingsStorage.FlashAtBackground();
+    {
+        if (IsViewSettingsSaving())
+            return;
+
+        _viewSettingsStorage.FlashAtBackground(true);
+    }
+
+    // Пока задача сохранения внешнего вида ждёт, хранилище при флеше возьмёт актуальные значения.
+    // Повторный вызов заменил бы её в словаре фоновых задач, и ожидание стало бы невидимым.
+    private void SaveViewSettingsInBackground()
+    {
+        if (IsViewSettingsSaving())
+            return;
+
+        _viewSettingsStorage.FlashAtBackground(true);
+    }
+
+    private bool IsViewSettingsSaving()
+        => _backgroundTaskHelper.BackgroundTasks.ContainsKey(BackgroundTaskKind.FlushingViewSettings);
 
     private void ShowEditorFontSizeToast()
-        => ShowToast.Handle(new ToastRequest($"Размер шрифта редактора и описания изменён на {TextEditorFontSize}", true))
-            .Subscribe();
+        => _ = ShowToast.Handle(new ToastRequest($"Размер шрифта редактора и описания изменён на {TextEditorFontSize}", true));
 
     private void ShowTerminalFontSizeToast()
-        => ShowToast.Handle(new ToastRequest($"Размер шрифта терминала изменён на {TerminalFontSize}", true))
-            .Subscribe();
+        => _ = ShowToast.Handle(new ToastRequest($"Размер шрифта терминала изменён на {TerminalFontSize}", true));
 
     private async Task PrepareExecution()
     {
@@ -628,18 +760,12 @@ public partial class MainWindowViewModel : ViewModelBase
             Debug.Assert(CurrentRobotMap is not null);
             Debug.Assert(_cancellationTokenSource is not null);
 
-            var engineDto = new RobotGameEngineInitDto
-            {
-                Input = input,
-                Output = output,
-                Language = SelectedLanguage,
-                Speed = ExecutionSpeed,
-                Map = CurrentRobotMap
-            };
-
             var cancellationToken = _cancellationTokenSource.Token;
-            var engine = await _robotGameEngineFactory.CreateAsync(engineDto, cancellationToken);
+            var engine = await GetRobotGameEngineAsync();
             var result = await engine.ExecuteAsync(code, cancellationToken, executionType);
+
+            if (executionType != ExecutionType.AnalyzeOnly)
+                Attempts++;
 
             if (result.Error is { } error && !string.IsNullOrWhiteSpace(error.ErrorMessage))
                 _robotGameTerminalProxy.WriteError(error.ErrorMessage);
