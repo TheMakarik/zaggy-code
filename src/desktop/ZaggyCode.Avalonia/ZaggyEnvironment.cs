@@ -23,7 +23,7 @@ public sealed record ZaggyEnvironment(
             AppContext.BaseDirectory,
             Path.Join(Environment.GetEnvironmentVariable("TEMP") ?? Path.GetTempPath(), FolderName),
             root,
-            Path.Join(root, "data"),
+            root,
             root);
     }
 
