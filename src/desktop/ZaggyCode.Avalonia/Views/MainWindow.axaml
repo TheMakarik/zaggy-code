@@ -39,7 +39,7 @@
         <KeyBinding Command="{Binding RunSelectedCodeCommand}" Gesture="Ctrl+Alt+R" />
     </rxui:ReactiveWindow.KeyBindings>
 
-    <controls:WindowDimmer>
+    <userControls:WindowDimmer>
     <Grid
         Classes="main-background"
         ColumnDefinitions="6,*,6"
@@ -1023,5 +1023,5 @@
             Name="SettingsToast"
             ZIndex="100" />
     </Grid>
-    </controls:WindowDimmer>
+    </userControls:WindowDimmer>
 </rxui:ReactiveWindow>

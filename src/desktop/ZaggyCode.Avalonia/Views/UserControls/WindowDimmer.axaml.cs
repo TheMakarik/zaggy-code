@@ -1,7 +1,7 @@
 using Avalonia.Controls.Presenters;
 using Avalonia.Data;
 
-namespace ZaggyCode.Avalonia.Views.Controls;
+namespace ZaggyCode.Avalonia.Views.UserControls;
 
 public partial class WindowDimmer : ContentControl
 {
