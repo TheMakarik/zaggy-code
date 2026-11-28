@@ -64,15 +64,4 @@ public partial class AppearanceSettingsView : ReactiveUserControl<AppearanceSett
         _pythonTextMateInstallation?.SetTheme(registryOptions.LoadTheme(theme));
     }
 
-    private void OnThemeCardPointerEntered(object? sender, PointerEventArgs e)
-    {
-        if (sender is Button button && button.GetVisualDescendants().OfType<Popup>().FirstOrDefault() is { } popup)
-            popup.IsOpen = true;
-    }
-
-    private void OnThemeCardPointerExited(object? sender, PointerEventArgs e)
-    {
-        if (sender is Button button && button.GetVisualDescendants().OfType<Popup>().FirstOrDefault() is { } popup)
-            popup.IsOpen = false;
-    }
 }

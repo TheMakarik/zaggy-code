@@ -220,29 +220,39 @@ public sealed partial class MapControl : UserControl
             InvalidateMeasure();
             InvalidateVisual();
         }
-        else if (change.Property == FrontPathProperty
-            || change.Property == BackPathProperty
-            || change.Property == LeftPathProperty
-            || change.Property == RightPathProperty
-            || change.Property == FrontLaggyPathProperty
-            || change.Property == BackLaggyPathProperty
-            || change.Property == LeftLaggyPathProperty
-            || change.Property == RightLaggyPathProperty
-            || change.Property == SadPathProperty)
+        else if (IsSpritePathProperty(change.Property))
         {
             ReloadSprites();
         }
-        else if (change.Property == FixedCellSizeProperty
-            || change.Property == MarginUnitsProperty)
+        else if (IsLayoutProperty(change.Property))
         {
             InvalidateMeasure();
             InvalidateVisual();
         }
-        else if (change.Property == SeaBrushProperty || change.Property == PaintedBrushProperty)
+        else if (IsBrushProperty(change.Property))
         {
             InvalidateVisual();
         }
     }
+
+    private static bool IsSpritePathProperty(AvaloniaProperty property)
+        => property == FrontPathProperty
+           || property == BackPathProperty
+           || property == LeftPathProperty
+           || property == RightPathProperty
+           || property == FrontLaggyPathProperty
+           || property == BackLaggyPathProperty
+           || property == LeftLaggyPathProperty
+           || property == RightLaggyPathProperty
+           || property == SadPathProperty;
+
+    private static bool IsLayoutProperty(AvaloniaProperty property)
+        => property == FixedCellSizeProperty
+           || property == MarginUnitsProperty;
+
+    private static bool IsBrushProperty(AvaloniaProperty property)
+        => property == SeaBrushProperty
+           || property == PaintedBrushProperty;
 
     private void SetMap(RobotMap? map)
     {

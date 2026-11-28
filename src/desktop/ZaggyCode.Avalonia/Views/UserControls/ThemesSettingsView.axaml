@@ -4,6 +4,7 @@
     x:DataType="vm:AppearanceSettingsViewModel"
     x:TypeArguments="vm:AppearanceSettingsViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:behaviors="clr-namespace:ZaggyCode.Avalonia.Views.Behaviors"
     xmlns:controls="clr-namespace:ZaggyCode.Avalonia.Views.Controls"
     xmlns:converters="clr-namespace:ZaggyCode.Avalonia.Views.Converters.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -116,8 +117,10 @@
                             CornerRadius="12"
                             Margin="3,10"
                             Padding="0"
-                            PointerEntered="OnThemeCardPointerEntered"
-                            PointerExited="OnThemeCardPointerExited">
+                            >
+                            <Interaction.Behaviors>
+                                <behaviors:HoverPopupBehavior />
+                            </Interaction.Behaviors>
                             <Button.ContextMenu>
                                 <ContextMenu>
                                     <MenuItem

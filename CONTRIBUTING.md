@@ -75,14 +75,15 @@ if (items is not null)
 
 ## Условия
 
-**Сложное условие обязано быть вынесено в метод с говорящим именем.** Условие в `if`/`while`/`?:`/`when` должно читаться как утверждение о предметной области.
+**Длинное или составное условие обязано быть вынесено в статический метод с понятным именем.** Условие в `if`/`while`/`?:`/`when` должно читаться как утверждение о предметной области.
 
-Сложным считается условие, если выполнено хотя бы одно:
+Выносить обязательно, если условие:
 
-- содержит `&&` или `||`;
+- содержит `&&` или `||` (любое количество);
 - содержит составной pattern matching (`is { A: ..., B: ... }`, `is X and Y`, `is X or Y`);
-- смысл нельзя понять, прочитав условие в контексте класса;
-- требуется комментарий, чтобы объяснить, что оно проверяет.
+- длиннее одной простой проверки и требует вдумчивого чтения;
+- требует комментария, чтобы объяснить, что оно проверяет;
+- повторяется в двух и более местах.
 
 ```csharp
 // Плохо
@@ -311,6 +312,22 @@ public MaterialIconKind DescriptionToggleIcon => IsDescriptionVisible
 <materialIcons:MaterialIcon
     Kind="{Binding IsDescriptionVisible, Converter={converters:DescriptionToggleIconConverter}}" />
 ```
+
+## Code-behind и поведения
+
+В code-behind допустим только минимум: `InitializeComponent`, регистрация `Interaction`-обработчиков и передача контролов в прокси/сервисы.
+
+Всё визуальное поведение выноси в `Behavior` (`Views/Behaviors`): перетаскивание окна, ресайз, zoom, реакции на hover, синхронизация контрола с VM.
+
+```csharp
+// Хорошо — поведение в XAML
+<Border Interaction.Behaviors="{behaviors:WindowDragBehavior}" />
+
+// Плохо — свой обработчик в каждом окне
+HeaderBar.PointerPressed += (_, e) => BeginMoveDrag(e);
+```
+
+Подробности и чек-лист — в скилле `code-behind-behaviors`.
 
 ## DI и IOptions
 
@@ -824,8 +841,9 @@ fix
 | `colors` | Цвета, темы, ресурсы |
 | `csharp-ioptions` | Работа с `IOptions<T>` |
 | `csharp-testing` | xUnit, FakeItEasy, FluentAssertions |
+| `code-behind-behaviors` | Что оставлять в code-behind, что выносить в Behavior |
 | `settings` | Добавление и хранение настроек |
-| `simple-conditions` | Любое условие с `&&`/`||`/pattern matching или неочевидным смыслом — выносить в метод |
+| `simple-conditions` | Длинное условие с `&&`/`||`/pattern matching — выносить в статический метод |
 | `skills-maintenance` | Добавление или изменение любого скилла |
 | `theming` | Темы, `.zct`, `ThemeApplier` |
 | `update-libraries` | Обновление NuGet-пакетов |

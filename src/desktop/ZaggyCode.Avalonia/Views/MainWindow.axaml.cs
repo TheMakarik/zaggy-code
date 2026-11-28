@@ -53,7 +53,7 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
 
         Terminal.PropertyChanged += (_, args) =>
         {
-            if (args.Property.Name == nameof(Height) && Terminal.Height <= Terminal.MinHeight)
+            if (ShouldMaximizeTerminal(args.Property.Name))
                 MaximizeTerminalArea();
         };
 
@@ -344,6 +344,9 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
         };
     }
 
+    private bool ShouldMaximizeTerminal(string? propertyName)
+        => propertyName == nameof(Height) && Terminal.Height <= Terminal.MinHeight;
+
     private void ShowToast(ToastRequest request)
     {
         if (!Dispatcher.UIThread.CheckAccess())
@@ -363,14 +366,4 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
         SettingsToast.Show(request.Message);
     }
 
-    private void ResizeHandle_PointerPressed(object? sender, PointerPressedEventArgs e)
-    {
-        if (sender is not Border border || border.Tag is not string edgeText)
-            return;
-
-        if (!Enum.TryParse<WindowEdge>(edgeText, out var edge))
-            return;
-
-        BeginResizeDrag(edge, e);
-    }
 }

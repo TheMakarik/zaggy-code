@@ -14,8 +14,8 @@ public partial class ThemesSettingsView : ReactiveUserControl<AppearanceSettings
             if (DataContext is not AppearanceSettingsViewModel viewModel)
                 return;
 
-            if (Content is ScrollViewer { Content: StackPanel rootPanel } && rootPanel.ContextMenu is { } rootMenu)
-                rootMenu.DataContext = viewModel;
+            if (TryGetRootMenu(out var rootMenu))
+                rootMenu!.DataContext = viewModel;
 
             viewModel.OpenThemeEditor.RegisterHandler(async context =>
             {
@@ -75,22 +75,28 @@ public partial class ThemesSettingsView : ReactiveUserControl<AppearanceSettings
                     return;
                 }
 
-                if (await topLevel.StorageProvider.TryGetFileFromPathAsync(context.Input) is { } file && topLevel.Clipboard is { } clipboard)
-                    await clipboard.SetFileAsync(file);
+                var file = await topLevel.StorageProvider.TryGetFileFromPathAsync(context.Input);
+                var clipboard = topLevel.Clipboard;
+
+                if (CanCopyFile(file, clipboard))
+                    await clipboard!.SetFileAsync(file);
 
                 context.SetOutput(Unit.Default);
             });
         };
     }
-    private void OnThemeCardPointerEntered(object? sender, PointerEventArgs e)
+
+    private bool TryGetRootMenu(out ContextMenu? rootMenu)
     {
-        if (sender is Button button && button.GetVisualDescendants().OfType<Popup>().FirstOrDefault() is { } popup)
-            popup.IsOpen = true;
+        rootMenu = null;
+
+        if (Content is not ScrollViewer { Content: StackPanel rootPanel })
+            return false;
+
+        rootMenu = rootPanel.ContextMenu;
+        return rootMenu is not null;
     }
 
-    private void OnThemeCardPointerExited(object? sender, PointerEventArgs e)
-    {
-        if (sender is Button button && button.GetVisualDescendants().OfType<Popup>().FirstOrDefault() is { } popup)
-            popup.IsOpen = false;
-    }
+    private static bool CanCopyFile(IStorageFile? file, IClipboard? clipboard)
+        => file is not null && clipboard is not null;
 }

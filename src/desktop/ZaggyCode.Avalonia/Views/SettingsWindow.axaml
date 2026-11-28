@@ -14,6 +14,7 @@
     x:DataType="vm:SettingsViewModel"
     x:TypeArguments="vm:SettingsViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:behaviors="clr-namespace:ZaggyCode.Avalonia.Views.Behaviors"
     xmlns:controls="clr-namespace:ZaggyCode.Avalonia.Views.Controls"
     xmlns:converters="clr-namespace:ZaggyCode.Avalonia.Views.Converters.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -35,58 +36,74 @@
                 Background="Transparent"
                 Cursor="TopLeftCorner"
                 Grid.Column="0"
-                Grid.Row="0"
-                PointerPressed="ResizeHandle_PointerPressed"
-                Tag="TopLeft" />
+                Grid.Row="0">
+                    <Interaction.Behaviors>
+                        <behaviors:WindowResizeBehavior Edge="NorthWest" />
+                    </Interaction.Behaviors>
+                </Border>
             <Border
                 Background="Transparent"
                 Cursor="TopSide"
                 Grid.Column="1"
-                Grid.Row="0"
-                PointerPressed="ResizeHandle_PointerPressed"
-                Tag="Top" />
+                Grid.Row="0">
+                    <Interaction.Behaviors>
+                        <behaviors:WindowResizeBehavior Edge="North" />
+                    </Interaction.Behaviors>
+                </Border>
             <Border
                 Background="Transparent"
                 Cursor="TopRightCorner"
                 Grid.Column="2"
-                Grid.Row="0"
-                PointerPressed="ResizeHandle_PointerPressed"
-                Tag="TopRight" />
+                Grid.Row="0">
+                    <Interaction.Behaviors>
+                        <behaviors:WindowResizeBehavior Edge="NorthEast" />
+                    </Interaction.Behaviors>
+                </Border>
             <Border
                 Background="Transparent"
                 Cursor="LeftSide"
                 Grid.Column="0"
-                Grid.Row="1"
-                PointerPressed="ResizeHandle_PointerPressed"
-                Tag="Left" />
+                Grid.Row="1">
+                    <Interaction.Behaviors>
+                        <behaviors:WindowResizeBehavior Edge="West" />
+                    </Interaction.Behaviors>
+                </Border>
             <Border
                 Background="Transparent"
                 Cursor="RightSide"
                 Grid.Column="2"
-                Grid.Row="1"
-                PointerPressed="ResizeHandle_PointerPressed"
-                Tag="Right" />
+                Grid.Row="1">
+                    <Interaction.Behaviors>
+                        <behaviors:WindowResizeBehavior Edge="East" />
+                    </Interaction.Behaviors>
+                </Border>
             <Border
                 Background="Transparent"
                 Cursor="BottomLeftCorner"
                 Grid.Column="0"
-                Grid.Row="2"
-                PointerPressed="ResizeHandle_PointerPressed"
-                Tag="BottomLeft" />
+                Grid.Row="2">
+                    <Interaction.Behaviors>
+                        <behaviors:WindowResizeBehavior Edge="SouthWest" />
+                    </Interaction.Behaviors>
+                </Border>
             <Border
                 Background="Transparent"
                 Cursor="BottomSide"
                 Grid.Column="1"
-                Grid.Row="2"
-                PointerPressed="ResizeHandle_PointerPressed"
-                Tag="Bottom" />
+                Grid.Row="2">
+                    <Interaction.Behaviors>
+                        <behaviors:WindowResizeBehavior Edge="South" />
+                    </Interaction.Behaviors>
+                </Border>
             <Border
                 Background="Transparent"
                 Cursor="BottomRightCorner"
                 Grid.Column="2"
-                Grid.Row="2"
-                PointerPressed="ResizeHandle_PointerPressed"
-                Tag="BottomRight" />
+                Grid.Row="2">
+                    <Interaction.Behaviors>
+                        <behaviors:WindowResizeBehavior Edge="SouthEast" />
+                    </Interaction.Behaviors>
+                </Border>
 
             <Grid
                 Grid.Column="1"

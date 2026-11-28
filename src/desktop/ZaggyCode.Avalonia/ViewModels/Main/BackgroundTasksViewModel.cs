@@ -65,7 +65,7 @@ public sealed partial class BackgroundTasksViewModel : ViewModelBase
     {
         foreach (var (kind, task) in _backgroundTasks)
         {
-            if (_tasksByKind.TryGetValue(kind, out var subscribed) && ReferenceEquals(subscribed, task))
+            if (IsSameTask(kind, task))
             {
                 if (_items.TryGetValue(kind, out var current))
                     current.SetDescription(task.Description);
@@ -133,8 +133,10 @@ public sealed partial class BackgroundTasksViewModel : ViewModelBase
         _tasksByKind.Remove(kind);
 
         _progressHandlers.Remove(kind, out var handler);
-        if (_progresses.Remove(kind, out var progress) && handler is not null)
-            progress.ProgressChanged -= handler;
+        _progresses.Remove(kind, out var progress);
+
+        if (CanUnsubscribe(progress, handler))
+            progress!.ProgressChanged -= handler;
     }
 
     private void Apply(BackgroundTaskKind kind, BackgroundProgressMove move)
@@ -142,6 +144,12 @@ public sealed partial class BackgroundTasksViewModel : ViewModelBase
         if (_items.TryGetValue(kind, out var item))
             item.Apply(move);
     }
+
+    private bool IsSameTask(BackgroundTaskKind kind, BackgroundTask task)
+        => _tasksByKind.TryGetValue(kind, out var subscribed) && ReferenceEquals(subscribed, task);
+
+    private static bool CanUnsubscribe(Progress<BackgroundProgressMove>? progress, EventHandler<BackgroundProgressMove>? handler)
+        => progress is not null && handler is not null;
 
     private void UpdateCounters()
     {
