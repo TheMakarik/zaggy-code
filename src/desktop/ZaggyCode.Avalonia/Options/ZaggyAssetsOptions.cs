@@ -38,6 +38,12 @@ public sealed class ZaggyAssetsOptions
         set => field = Environment.ExpandEnvironmentVariables(value);
     }
 
+    public required string EmotionWriting
+    {
+        get;
+        set => field = Environment.ExpandEnvironmentVariables(value);
+    }
+
     public required string EmotionSad
     {
         get;

@@ -32,7 +32,7 @@
             <controls:SvgFromContent
                 Height="96"
                 HorizontalAlignment="Center"
-                Path="{Binding ZaggyQuestionPath}"
+                Path="{Binding ZaggyImagePath}"
                 Width="96" />
 
             <TextBlock

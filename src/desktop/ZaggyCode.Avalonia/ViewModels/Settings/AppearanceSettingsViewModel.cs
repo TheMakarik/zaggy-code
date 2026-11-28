@@ -23,7 +23,7 @@ public sealed partial class AppearanceSettingsViewModel : ViewModelBase
     private readonly IThemeCreator _themeCreator;
     private readonly IThemeSearchService _themeSearchService;
     private readonly ThemeOptions _themeOptions;
-    private readonly string _zaggyQuestionPath;
+    private readonly string _themeCreationImagePath;
     private readonly ILogger<AppearanceSettingsViewModel> _logger;
 
     public int MinFontSize => _fontSizeOptions.MinFontSize;
@@ -70,7 +70,7 @@ public sealed partial class AppearanceSettingsViewModel : ViewModelBase
         _themeCreator = themeCreator;
         _themeSearchService = themeSearchService;
         _themeOptions = themeOptions.Value;
-        _zaggyQuestionPath = zaggyAssets.Value.EmotionQuestion;
+        _themeCreationImagePath = zaggyAssets.Value.EmotionWriting;
         _logger = logger;
         LoadingDotsMaxCount = loadingOptions.Value.LoadingDotsMaxCount;
         CSharpExamplePath = codeExamplePathOptions.Value.CSharpExamplePath;
@@ -370,7 +370,7 @@ public sealed partial class AppearanceSettingsViewModel : ViewModelBase
         try
         {
             var existingNames = AvailableAppThemes.Select(theme => theme.Name).ToList();
-            var viewModel = new AddThemeViewModel(existingNames, _zaggyQuestionPath);
+            var viewModel = new AddThemeViewModel(existingNames, _themeCreationImagePath);
             var name = await OpenAddTheme.Handle(viewModel);
             if (string.IsNullOrWhiteSpace(name))
                 return;
