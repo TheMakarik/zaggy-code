@@ -71,7 +71,7 @@ public partial class SettingsWindow : ReactiveWindow<SettingsViewModel>
         {
             DataContext = new ConfirmSaveSettingsChangesViewModel()
         };
-        var result = await confirmationWindow.ShowDialog<bool?>(this);
+        var result = await confirmationWindow.ShowDialogDimmedAsync<bool?>(this);
 
         if (result == true && ViewModel is not null)
             ViewModel.SaveSettingsCommand.Execute(new RxVoid()).Subscribe();

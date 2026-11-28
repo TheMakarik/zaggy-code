@@ -31,7 +31,7 @@ public partial class ThemesSettingsView : ReactiveUserControl<AppearanceSettings
                     DataContext = context.Input
                 };
 
-                await window.ShowDialog(owner);
+                await window.ShowDialogDimmedAsync(owner);
                 context.SetOutput(Unit.Default);
             });
 
@@ -49,7 +49,7 @@ public partial class ThemesSettingsView : ReactiveUserControl<AppearanceSettings
                     DataContext = context.Input
                 };
 
-                context.SetOutput(await window.ShowDialog<string?>(owner));
+                context.SetOutput(await window.ShowDialogDimmedAsync<string?>(owner));
             });
 
             viewModel.ShowThemeFileInteraction.RegisterHandler(async context =>

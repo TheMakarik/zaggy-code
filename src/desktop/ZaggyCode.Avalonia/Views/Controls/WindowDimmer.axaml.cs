@@ -1,17 +1,15 @@
 using Avalonia.Controls.Presenters;
 using Avalonia.Data;
-using Avalonia.Threading;
 
 namespace ZaggyCode.Avalonia.Views.Controls;
 
 public partial class WindowDimmer : ContentControl
 {
     private const double DimOpacity = 0.45;
-    private static readonly TimeSpan CheckInterval = TimeSpan.FromMilliseconds(150);
 
     private Window? _ownerWindow;
     private ISettingsStorage<ViewSettings>? _viewSettings;
-    private DispatcherTimer? _timer;
+    private IDisposable? _windowStateSubscription;
     private bool _isSubscribed;
 
     public WindowDimmerViewModel ViewModel { get; } = new();
@@ -39,17 +37,17 @@ public partial class WindowDimmer : ContentControl
     {
         _ownerWindow = TopLevel.GetTopLevel(this) as Window;
 
-        _timer = new DispatcherTimer { Interval = CheckInterval };
-        _timer.Tick += (_, _) => UpdateDimState();
-        _timer.Start();
+        _windowStateSubscription = MessageBus.Current
+            .Listen<ChildWindowStateChangedMessage>()
+            .Subscribe(_ => UpdateDimState());
 
         UpdateDimState();
     }
 
     private void OnDetached(object? sender, VisualTreeAttachmentEventArgs e)
     {
-        _timer?.Stop();
-        _timer = null;
+        _windowStateSubscription?.Dispose();
+        _windowStateSubscription = null;
 
         if (_viewSettings is not null && _isSubscribed)
         {

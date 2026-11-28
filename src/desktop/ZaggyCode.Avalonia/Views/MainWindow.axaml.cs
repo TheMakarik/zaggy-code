@@ -125,21 +125,21 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
         ViewModel.OpenSettings.RegisterHandler(async context =>
         {
             var settingsWindow = new SettingsWindow { DataContext = context.Input };
-            await settingsWindow.ShowDialog(this);
+            await settingsWindow.ShowDialogDimmedAsync(this);
             context.SetOutput(Unit.Default);
         });
 
         ViewModel.OpenAbout.RegisterHandler(async context =>
         {
             var aboutWindow = new AboutWindow();
-            await aboutWindow.ShowDialog(this);
+            await aboutWindow.ShowDialogDimmedAsync(this);
             context.SetOutput(Unit.Default);
         });
 
         ViewModel.NotImplementedOccurred.RegisterHandler(async context =>
         {
             var notImplementedWindow = new NotImplementedWindow();
-            await notImplementedWindow.ShowDialog(this);
+            await notImplementedWindow.ShowDialogDimmedAsync(this);
             context.SetOutput(Unit.Default);
         });
 

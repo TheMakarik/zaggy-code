@@ -12,6 +12,6 @@ public sealed class ThemeDialogProxy : IThemeDialogProxy
             return;
 
         var dialog = new ThemeNotFoundWindow(missingThemeName);
-        await dialog.ShowDialog(owner);
+        await dialog.ShowDialogDimmedAsync(owner);
     }
 }
