@@ -28,6 +28,7 @@
         <vm:SettingsViewModel />
     </Design.DataContext>
 
+    <controls:WindowDimmer>
     <Grid>
         <Grid ColumnDefinitions="6,*,6" RowDefinitions="6,*,6">
             <Border
@@ -222,4 +223,5 @@
 
         <controls:SettingsToast Name="SettingsToast" />
     </Grid>
+    </controls:WindowDimmer>
 </rxui:ReactiveWindow>

@@ -38,6 +38,7 @@ public partial class MainWindowViewModel : ViewModelBase
     public int SidebarRow => IsSidebarTop ? 2 : 4;
 
     public PythonSettings PythonSettings => _pythonSettingsStorage.Value;
+    public ViewSettings ViewSettings => _viewSettingsStorage.Value;
     public CSharpSettings CSharpSettings => _csharpSettingsStorage.Value;
     public PopupOptions PopupOptions { get; }
     public ObservableCollection<CodeThemeItem> AvailableCodeThemes { get; } = [];
@@ -507,6 +508,9 @@ public partial class MainWindowViewModel : ViewModelBase
                 break;
             case nameof(ViewSettings.CodeTheme):
                 CodeTheme = _viewSettingsStorage.Value.CodeTheme;
+                _viewSettingsStorage.FlashAtBackground(true);
+                break;
+            case nameof(ViewSettings.DimParentWindows):
                 _viewSettingsStorage.FlashAtBackground(true);
                 break;
         }

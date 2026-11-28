@@ -2,7 +2,15 @@ namespace ZaggyCode.Avalonia;
 
 public partial class App : Application
 {
-    public static IServiceProvider Services { get => field ?? throw new InvalidOperationException("Коллекция сервисов не инициализирована"); set; } 
+    private static IServiceProvider? _services;
+
+    public static IServiceProvider Services
+    {
+        get => _services ?? throw new InvalidOperationException("Коллекция сервисов не инициализирована");
+        set => _services = value;
+    }
+
+    public static IServiceProvider? ServicesOrNull => _services; 
         
     public override void Initialize()
     {

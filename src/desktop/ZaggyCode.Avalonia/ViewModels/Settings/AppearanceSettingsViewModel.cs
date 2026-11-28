@@ -121,6 +121,12 @@ public sealed partial class AppearanceSettingsViewModel : ViewModelBase
         set => SetViewSetting(settings => settings.UseSystemTitleBar = value);
     }
 
+    public bool DimParentWindows
+    {
+        get => _viewStorage.Value.DimParentWindows;
+        set => SetViewSetting(settings => settings.DimParentWindows = value);
+    }
+
     public SidebarPosition SidebarPosition
     {
         get => _viewStorage.Value.SidebarPosition;

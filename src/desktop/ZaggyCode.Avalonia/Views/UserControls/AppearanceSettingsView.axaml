@@ -93,6 +93,8 @@
 
             <CheckBox Content="Использовать системную рамку окна" IsChecked="{Binding UseSystemTitleBar}" />
 
+            <CheckBox Content="Затемнять родительские окна" IsChecked="{Binding DimParentWindows}" />
+
             <TextBlock Classes="settings-section-title" Text="Боковая панель" />
 
             <ItemsControl ItemsSource="{Binding SidebarPositionValues}">

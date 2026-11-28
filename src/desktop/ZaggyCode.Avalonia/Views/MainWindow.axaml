@@ -39,6 +39,7 @@
         <KeyBinding Command="{Binding RunSelectedCodeCommand}" Gesture="Ctrl+Alt+R" />
     </rxui:ReactiveWindow.KeyBindings>
 
+    <controls:WindowDimmer>
     <Grid
         Classes="main-background"
         ColumnDefinitions="6,*,6"
@@ -338,6 +339,12 @@
                                 Theme="{StaticResource ZaggyToggleMenuItem}"
                                     ToggleType="CheckBox" />
                             <MenuItem
+                                Header="Затемнять родительские окна"
+                                Icon="{materialIcons:MaterialIconExt Kind=ContrastCircle}"
+                                IsChecked="{Binding ViewSettings.DimParentWindows, Mode=TwoWay}"
+                                Theme="{StaticResource ZaggyToggleMenuItem}"
+                                ToggleType="CheckBox" />
+                            <MenuItem
                                 Command="{Binding DataContext.ChangeTerminalVisibilityCommand, ElementName=ThisWindow}"
                                 Header="Терминал"
                                 Icon="{materialIcons:MaterialIconExt Kind=Terminal}"
@@ -563,6 +570,12 @@
                                     Header="Использовать системную рамку окна"
                                     Icon="{materialIcons:MaterialIconExt Kind=WindowMaximize}"
                                     IsChecked="{Binding DataContext.UseOsDecoration, ElementName=ThisWindow}"
+                                    Theme="{StaticResource ZaggyToggleMenuItem}"
+                                    ToggleType="CheckBox" />
+                                <MenuItem
+                                    Header="Затемнять родительские окна"
+                                    Icon="{materialIcons:MaterialIconExt Kind=ContrastCircle}"
+                                    IsChecked="{Binding ViewSettings.DimParentWindows, Mode=TwoWay}"
                                     Theme="{StaticResource ZaggyToggleMenuItem}"
                                     ToggleType="CheckBox" />
                                 <MenuItem
@@ -1010,4 +1023,5 @@
             Name="SettingsToast"
             ZIndex="100" />
     </Grid>
+    </controls:WindowDimmer>
 </rxui:ReactiveWindow>
