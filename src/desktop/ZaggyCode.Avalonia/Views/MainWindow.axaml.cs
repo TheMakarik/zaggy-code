@@ -66,7 +66,7 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
 
         ObserveSettingsStorages();
 
-        var icon = ViewModel.ZaggyAssets.Value.IconPath;
+        var icon = ViewModel.AppIconPath;
         this.Icon = new WindowIcon(new Bitmap(icon));
 
         CodeThemeMenu.InvalidateVisual();

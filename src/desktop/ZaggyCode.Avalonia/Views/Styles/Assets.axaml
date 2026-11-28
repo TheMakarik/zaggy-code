@@ -1,0 +1,29 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--  Пути к ассетам (файлы копируются как Content рядом с приложением)  -->
+    <x:String x:Key="Asset.Icon">Assets/logo.ico</x:String>
+    <x:String x:Key="Asset.Logo">Assets/logo.svg</x:String>
+    <x:String x:Key="Asset.ComponentsIconsFolder">Assets/ComponentsIcons</x:String>
+
+    <x:String x:Key="Asset.Zaggy.SideFront">Assets/Zaggy/zaggy-side-front.svg</x:String>
+    <x:String x:Key="Asset.Zaggy.SideBack">Assets/Zaggy/zaggy-side-back.svg</x:String>
+    <x:String x:Key="Asset.Zaggy.SideLeft">Assets/Zaggy/zaggy-side-left.svg</x:String>
+    <x:String x:Key="Asset.Zaggy.SideRight">Assets/Zaggy/zaggy-side-right.svg</x:String>
+    <x:String x:Key="Asset.Zaggy.SideFrontLaggy">Assets/Zaggy/zaggy-side-front-laggy.svg</x:String>
+    <x:String x:Key="Asset.Zaggy.SideBackLaggy">Assets/Zaggy/zaggy-side-back-laggy.svg</x:String>
+    <x:String x:Key="Asset.Zaggy.SideLeftLaggy">Assets/Zaggy/zaggy-side-left-laggy.svg</x:String>
+    <x:String x:Key="Asset.Zaggy.SideRightLaggy">Assets/Zaggy/zaggy-side-right-laggy.svg</x:String>
+
+    <x:String x:Key="Asset.Zaggy.EmotionQuestion">Assets/Zaggy/zaggy-emotion-question.svg</x:String>
+    <x:String x:Key="Asset.Zaggy.EmotionWriting">Assets/Zaggy/zaggy-emotion-writing.svg</x:String>
+    <x:String x:Key="Asset.Zaggy.EmotionAngry">Assets/Zaggy/zaggy-emotion-angry.svg</x:String>
+    <x:String x:Key="Asset.Zaggy.EmotionLike">Assets/Zaggy/zaggy-emotion-like.svg</x:String>
+    <x:String x:Key="Asset.Zaggy.EmotionLove">Assets/Zaggy/zaggy-emotion-love.svg</x:String>
+    <x:String x:Key="Asset.Zaggy.EmotionSad">Assets/Zaggy/zaggy-emotion-sad.svg</x:String>
+    <x:String x:Key="Asset.Zaggy.EmotionShock">Assets/Zaggy/zaggy-emotion-shock.svg</x:String>
+
+    <x:String x:Key="Asset.Map.Coin">Assets/Map/coin.svg</x:String>
+
+    <x:String x:Key="Asset.CodeExample.CSharp">Assets/CodeExamples/csharp_example.cs</x:String>
+    <x:String x:Key="Asset.CodeExample.Python">Assets/CodeExamples/python_example.py</x:String>
+</ResourceDictionary>

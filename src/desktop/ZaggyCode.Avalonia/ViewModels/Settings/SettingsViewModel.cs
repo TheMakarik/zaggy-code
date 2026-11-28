@@ -25,7 +25,6 @@ public sealed partial class SettingsViewModel : ViewModelBase
         ISettingsStorage<PythonSettings> pythonSettingsStorage,
         ISettingsStorage<CSharpSettings> csharpSettingsStorage,
         ISettingStorageFacade storageFacade,
-        IOptions<CodeExamplePathOptions> codeExamplePathOptions,
         IOptions<FontSizeOptions> fontSizeOptions,
         IOptions<LoadingOptions> loadingOptions,
         IThemeCatalog themeCatalog,
@@ -35,7 +34,6 @@ public sealed partial class SettingsViewModel : ViewModelBase
         IThemeCreator themeCreator,
         IThemeSearchService themeSearchService,
         IOptions<ThemeOptions> themeOptions,
-        IOptions<ZaggyAssetsOptions> zaggyAssets,
         IPythonFunctionNameValidator pythonFunctionNameValidator,
         ILoggerFactory loggerFactory)
     {
@@ -45,7 +43,6 @@ public sealed partial class SettingsViewModel : ViewModelBase
         AppearanceSettings = new AppearanceSettingsViewModel(
             viewStorage,
             themeSettingsStorage,
-            codeExamplePathOptions,
             fontSizeOptions,
             loadingOptions,
             themeCatalog,
@@ -55,7 +52,6 @@ public sealed partial class SettingsViewModel : ViewModelBase
             themeCreator,
             themeSearchService,
             themeOptions,
-            zaggyAssets,
             loggerFactory.CreateLogger<AppearanceSettingsViewModel>());
         PythonSettings = new PythonSettingsViewModel(
             pythonSettingsStorage,

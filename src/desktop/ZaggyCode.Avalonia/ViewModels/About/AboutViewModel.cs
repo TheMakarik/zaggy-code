@@ -19,14 +19,13 @@ public sealed partial class AboutViewModel : ViewModelBase
 
     public AboutViewModel(
         IOptions<AboutOptions> aboutOptions,
-        IOptions<ZaggyAssetsOptions> zaggyAssets,
         ISettingsStorage<ViewSettings> viewSettings,
         ILogger<AboutViewModel> logger)
     {
         var options = aboutOptions.Value;
 
-        LogoPath = zaggyAssets.Value.LogoPath;
-        ZaggyLovePath = zaggyAssets.Value.EmotionLove;
+        LogoPath = AssetPaths.Get("Asset.Logo");
+        ZaggyLovePath = AssetPaths.Get("Asset.Zaggy.EmotionLove");
         AppName = EntryAssembly.GetCustomAttribute<AssemblyTitleAttribute>()?.Title
             ?? EntryAssembly.GetName().Name
             ?? string.Empty;
@@ -37,7 +36,8 @@ public sealed partial class AboutViewModel : ViewModelBase
 
         foreach (var component in options.Components)
         {
-            var iconPath = Path.Join(options.ComponentsIconsFolder, component.IconFileName);
+            var iconsFolder = AssetPaths.Get("Asset.ComponentsIconsFolder");
+            var iconPath = Path.Join(iconsFolder, component.IconFileName);
             if (!File.Exists(iconPath))
             {
                 logger.LogError("Не найдена иконка компонента «{name}»: {path}", component.Name, iconPath);

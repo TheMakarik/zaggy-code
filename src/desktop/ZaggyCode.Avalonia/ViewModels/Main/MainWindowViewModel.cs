@@ -44,7 +44,7 @@ public partial class MainWindowViewModel : ViewModelBase
     public ObservableCollection<CodeThemeItem> AvailableCodeThemes { get; } = [];
     public ObservableCollection<LanguageItem> AvailableLanguages { get; } = [];
     public ObservableCollection<MapNumberItem> MapNumbers { get; } = [];
-    public IOptions<ZaggyAssetsOptions> ZaggyAssets { get; init; }
+    public string AppIconPath => AssetPaths.Get("Asset.Icon");
 
     public string FooterGameInfo =>
         $"{CurrentRobotGame.Name} - Карта №{CurrentMapNumber} - Всего попыток: {Attempts}";
@@ -63,16 +63,16 @@ public partial class MainWindowViewModel : ViewModelBase
         ? "Показать код"
         : "Показать описание уровня";
 
-    public string CoinAssetPath => _mapAssetsOptions.Value.Coin;
-    public string ZaggyFrontPath => ZaggyAssets.Value.ZaggySideFront;
-    public string ZaggyBackPath => ZaggyAssets.Value.ZaggySideBack;
-    public string ZaggyLeftPath => ZaggyAssets.Value.ZaggySideLeft;
-    public string ZaggyRightPath => ZaggyAssets.Value.ZaggySideRight;
-    public string ZaggyFrontLaggyPath => ZaggyAssets.Value.ZaggySideFrontLaggy;
-    public string ZaggyBackLaggyPath => ZaggyAssets.Value.ZaggySideBackLaggy;
-    public string ZaggyLeftLaggyPath => ZaggyAssets.Value.ZaggySideLeftLaggy;
-    public string ZaggyRightLaggyPath => ZaggyAssets.Value.ZaggySideRightLaggy;
-    public string ZaggySadPath => ZaggyAssets.Value.EmotionSad;
+    public string CoinAssetPath => AssetPaths.Get("Asset.Map.Coin");
+    public string ZaggyFrontPath => AssetPaths.Get("Asset.Zaggy.SideFront");
+    public string ZaggyBackPath => AssetPaths.Get("Asset.Zaggy.SideBack");
+    public string ZaggyLeftPath => AssetPaths.Get("Asset.Zaggy.SideLeft");
+    public string ZaggyRightPath => AssetPaths.Get("Asset.Zaggy.SideRight");
+    public string ZaggyFrontLaggyPath => AssetPaths.Get("Asset.Zaggy.SideFrontLaggy");
+    public string ZaggyBackLaggyPath => AssetPaths.Get("Asset.Zaggy.SideBackLaggy");
+    public string ZaggyLeftLaggyPath => AssetPaths.Get("Asset.Zaggy.SideLeftLaggy");
+    public string ZaggyRightLaggyPath => AssetPaths.Get("Asset.Zaggy.SideRightLaggy");
+    public string ZaggySadPath => AssetPaths.Get("Asset.Zaggy.EmotionSad");
     // Шаг анимации не должен быть длиннее паузы между строками, иначе
     // следующий ход обрывает предыдущий и спрайт прыгает.
     public double MoveStepSeconds => Math.Min(
@@ -114,7 +114,6 @@ public partial class MainWindowViewModel : ViewModelBase
     private readonly IOptions<FontSizeOptions> _fontSizeOptions;
     private readonly IOptions<CodeThemeDisplayNameOptions> _displayNameOptions;
     private readonly IOptions<CodeThemeIconOptions> _iconOptions;
-    private readonly IOptions<MapAssetsOptions> _mapAssetsOptions;
     private readonly IOptions<MapAnimationOptions> _animationOptions;
     private readonly IOptions<MapOptions> _mapOptions;
     private readonly IOptions<SpeedMillisecondsOptions> _speedOptions;
@@ -136,7 +135,6 @@ public partial class MainWindowViewModel : ViewModelBase
         IRobotGameTerminalProxy robotGameTerminalProxy,
         IServiceProvider serviceProvider,
         IBackgroundTaskHelper backgroundTaskHelper,
-        IOptions<ZaggyAssetsOptions> zaggyAssets,
         ISettingsStorage<StateSettings> stateSettingsStorage,
         ISettingsStorage<ViewSettings> viewSettingsStorage,
         ISettingsStorage<PythonSettings> pythonSettingsStorage,
@@ -145,7 +143,6 @@ public partial class MainWindowViewModel : ViewModelBase
         IOptions<FontSizeOptions> textFontSize,
         IOptions<CodeThemeDisplayNameOptions> displayNameOptions,
         IOptions<CodeThemeIconOptions> iconOptions,
-        IOptions<MapAssetsOptions> mapAssetsOptions,
         IOptions<MapAnimationOptions> animationOptions,
         IOptions<MapOptions> mapOptions,
         IOptions<SpeedMillisecondsOptions> speedOptions)
@@ -154,7 +151,6 @@ public partial class MainWindowViewModel : ViewModelBase
         _robotGameTerminalProxy = robotGameTerminalProxy;
         _serviceProvider = serviceProvider;
         _backgroundTaskHelper = backgroundTaskHelper;
-        ZaggyAssets = zaggyAssets;
         _logger = logger;
         _fontSizeOptions = textFontSize;
         _stateSettingsStorage = stateSettingsStorage;
@@ -163,7 +159,6 @@ public partial class MainWindowViewModel : ViewModelBase
         _csharpSettingsStorage = csharpSettingsStorage;
         _displayNameOptions = displayNameOptions;
         _iconOptions = iconOptions;
-        _mapAssetsOptions = mapAssetsOptions;
         _animationOptions = animationOptions;
         _mapOptions = mapOptions;
         _speedOptions = speedOptions;

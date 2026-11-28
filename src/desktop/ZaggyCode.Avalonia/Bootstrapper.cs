@@ -69,7 +69,6 @@ public sealed class Bootstrapper
 
         builder
             .AddOptions<FontSizeOptions>()
-            .AddOptions<CodeExamplePathOptions>()
             .AddOptions<CodeThemeDisplayNameOptions>()
             .AddOptions<CodeThemeIconOptions>()
             .AddOptions<PopupOptions>()
@@ -85,8 +84,6 @@ public sealed class Bootstrapper
             .AddOptions<PythonScriptsOptions>()
             .AddOptions<PythonDefaultSettingsOptions>()
             .AddOptions<CSharpDefaultSettingsOptions>()
-            .AddOptions<MapAssetsOptions>()
-            .AddOptions<ZaggyAssetsOptions>()
             .AddOptions<MapAnimationOptions>()
             .AddOptions<MapOptions>()
             .AddOptions<PythonValidationOptions>()

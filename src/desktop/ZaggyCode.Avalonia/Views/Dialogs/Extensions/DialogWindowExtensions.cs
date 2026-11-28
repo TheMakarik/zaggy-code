@@ -42,7 +42,7 @@ internal static class DialogWindowExtensions
 
     public static void ApplyZaggyIcon(this Window window)
     {
-        var iconPath = App.Services.GetRequiredService<IOptions<ZaggyAssetsOptions>>().Value.IconPath;
+        var iconPath = AssetPaths.Get("Asset.Icon");
         window.Icon = new WindowIcon(iconPath);
     }
 

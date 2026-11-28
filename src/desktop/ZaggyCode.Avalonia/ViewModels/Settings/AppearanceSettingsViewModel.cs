@@ -47,7 +47,6 @@ public sealed partial class AppearanceSettingsViewModel : ViewModelBase
     public AppearanceSettingsViewModel(
         ISettingsStorage<ViewSettings> viewStorage,
         ISettingsStorage<ThemeSettings> themeSettingsStorage,
-        IOptions<CodeExamplePathOptions> codeExamplePathOptions,
         IOptions<FontSizeOptions> fontSizeOptions,
         IOptions<LoadingOptions> loadingOptions,
         IThemeCatalog themeCatalog,
@@ -57,7 +56,6 @@ public sealed partial class AppearanceSettingsViewModel : ViewModelBase
         IThemeCreator themeCreator,
         IThemeSearchService themeSearchService,
         IOptions<ThemeOptions> themeOptions,
-        IOptions<ZaggyAssetsOptions> zaggyAssets,
         ILogger<AppearanceSettingsViewModel> logger)
     {
         _viewStorage = viewStorage;
@@ -70,11 +68,11 @@ public sealed partial class AppearanceSettingsViewModel : ViewModelBase
         _themeCreator = themeCreator;
         _themeSearchService = themeSearchService;
         _themeOptions = themeOptions.Value;
-        _themeCreationImagePath = zaggyAssets.Value.EmotionWriting;
+        _themeCreationImagePath = AssetPaths.Get("Asset.Zaggy.EmotionWriting");
         _logger = logger;
         LoadingDotsMaxCount = loadingOptions.Value.LoadingDotsMaxCount;
-        CSharpExamplePath = codeExamplePathOptions.Value.CSharpExamplePath;
-        PythonExamplePath = codeExamplePathOptions.Value.PythonExamplePath;
+        CSharpExamplePath = AssetPaths.Get("Asset.CodeExample.CSharp");
+        PythonExamplePath = AssetPaths.Get("Asset.CodeExample.Python");
 
 #pragma warning disable AsyncVoidMethod
         _ = InitializeAvailableAppThemesAsync();

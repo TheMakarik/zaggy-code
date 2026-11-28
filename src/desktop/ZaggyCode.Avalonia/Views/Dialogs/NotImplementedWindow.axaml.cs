@@ -24,6 +24,6 @@ public partial class NotImplementedWindow : Window
         if (sender is not SvgFromContent control)
             return;
 
-        control.Path = App.Services.GetRequiredService<IOptions<ZaggyAssetsOptions>>().Value.EmotionShock;
+        control.Path = AssetPaths.Get("Asset.Zaggy.EmotionShock");
     }
 }

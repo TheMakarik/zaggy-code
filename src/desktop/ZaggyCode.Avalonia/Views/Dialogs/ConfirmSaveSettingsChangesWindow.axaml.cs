@@ -33,6 +33,6 @@ public partial class ConfirmSaveSettingsChangesWindow : Window
         if (sender is not SvgFromContent control)
             return;
 
-        control.Path = App.Services.GetRequiredService<IOptions<ZaggyAssetsOptions>>().Value.EmotionQuestion;
+        control.Path = AssetPaths.Get("Asset.Zaggy.EmotionQuestion");
     }
 }
