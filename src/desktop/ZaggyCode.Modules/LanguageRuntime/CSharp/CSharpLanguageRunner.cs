@@ -8,6 +8,8 @@ public sealed partial class CSharpLanguageRunner(
     IOptions<SpeedMillisecondsOptions> millisecondsOptions) : LanguageRunnerBase
 {
     private const string InitialCode = "Console.SetIn(Input);\r\nConsole.SetOut(Output);\r\n";
+    private const int ScriptStopTimeoutMilliseconds = 1000;
+    private const int ScriptPollMilliseconds = 10;
     
     private static readonly string[] defaultImports = new[]
     {
@@ -37,9 +39,13 @@ public sealed partial class CSharpLanguageRunner(
     private readonly IOptions<SpeedMillisecondsOptions> m_millisecondsOptions = millisecondsOptions;
 
     private Script<object>? _script;
+    private IReadOnlyList<int> _statementLines = [];
 
     public override async Task CompileAsync(string code, CancellationToken cancellationToken = default)
     {
+        _script = null;
+        _statementLines = [];
+
         try
         {
             _script = CSharpScript
@@ -79,13 +85,102 @@ public sealed partial class CSharpLanguageRunner(
         using CancellationTokenSource cts = CancellationTokenSource.CreateLinkedTokenSource(timeoutCts.Token, cancellationToken);
         cancellationToken = cts.Token;
 
-        Task<ScriptState<object>> stateTask;
         SemaphoreSlim beholder = new SemaphoreSlim(0, 1);
         CSharpLanguageRunnerScriptGlobals globals = new CSharpLanguageRunnerScriptGlobals(beholder, RobotController, Output, Input);
+        Script<object> script = _script;
+        IReadOnlyList<int> statementLines = _statementLines;
+
+        // RunAsync исполняет скрипт на вызывающем потоке и сразу блокируется на первом eholder.Wait()
+        TaskCompletionSource<ScriptState<object>> stateCompletion =
+            new TaskCompletionSource<ScriptState<object>>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        Thread scriptThread = new Thread(() => RunScript(script, globals, cancellationToken, stateCompletion))
+        {
+            IsBackground = true,
+            Name = "ZaggyCode C# execution"
+        };
+
+        scriptThread.Start();
+        Task<ScriptState<object>> stateTask = stateCompletion.Task;
+
+        int lineIndex = 0;
+        int lineSpan = 1;
 
         try
         {
-            stateTask = _script.RunAsync(globals, cancellationToken);
+            while (!stateTask.IsCompleted && !stateTask.IsCanceled && lineIndex < statementLines.Count)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (beholder.CurrentCount > 0)
+                {
+                    await Task.Delay(ScriptPollMilliseconds, cancellationToken).ConfigureAwait(false);
+                    continue;
+                }
+
+                // Трасса отдаётся до Release, чтобы подсветка строки появлялась одновременно с действием робота, а не после него.
+                yield return new LineTrace(statementLines[lineIndex], lineSpan, new CodeError(CodeErrorType.None));
+                lineIndex += 1;
+
+                beholder.Release();
+
+                // Скорость меняется на ходу, поэтому берём её перед каждым шагом.
+                await Task.Delay(Speed.GetActual(m_millisecondsOptions.Value), cancellationToken).ConfigureAwait(false);
+            }
+        }
+        finally
+        {
+            StopScript(scriptThread, stateTask, cancellationToken);
+            if (stateTask.IsCompleted)
+                await ReportExecutionResultAsync(stateTask).ConfigureAwait(false);
+        }
+    }
+
+    private void RunScript(
+        Script<object> script,
+        CSharpLanguageRunnerScriptGlobals globals,
+        CancellationToken cancellationToken,
+        TaskCompletionSource<ScriptState<object>> completion)
+    {
+        try
+        {
+            completion.TrySetResult(script.RunAsync(globals, cancellationToken).GetAwaiter().GetResult());
+        }
+        catch (OperationCanceledException)
+        {
+            completion.TrySetCanceled();
+        }
+        catch (ThreadInterruptedException)
+        {
+            completion.TrySetCanceled();
+        }
+        catch (Exception exception)
+        {
+            completion.TrySetException(exception);
+        }
+    }
+
+    // Барьер не умеет отменяться, поэтому при отмене будим поток скрипта
+    private void StopScript(Thread scriptThread, Task stateTask, CancellationToken cancellationToken)
+    {
+        if (stateTask.IsCompleted)
+            return;
+
+        if (cancellationToken.IsCancellationRequested)
+            scriptThread.Interrupt();
+
+        if (!scriptThread.Join(ScriptStopTimeoutMilliseconds) && m_logger.IsEnabled(LogLevel.Warning))
+            m_logger.LogWarning("Скрипт C# не остановился и оставлен выполняться");
+    }
+
+    private async Task ReportExecutionResultAsync(Task<ScriptState<object>> stateTask)
+    {
+        try
+        {
+            await stateTask.ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            // Штатное завершение по отмене или сработавшему таймауту.
         }
         catch (CompilationErrorException ex)
         {
@@ -94,25 +189,12 @@ public sealed partial class CSharpLanguageRunner(
                 ex.Diagnostics.Select(d => d.GetMessage()));
 
             m_logger.LogError("Ошибка компиляции кода C#: {errors}", errors);
-            Output.WriteLine(errors);
-            yield break;
+            await Output.WriteLineAsync(errors);
         }
-        catch (TaskCanceledException)
+        catch (Exception ex)
         {
-            _ = 0xDEAD + 0xBEEF;
-            yield break;
-        }
-
-        int lineNumber = 0;
-        int lineSpan = 1;
-
-        while (!stateTask.IsCompleted && !stateTask.IsCanceled)
-        {
-            lineNumber += 1;
-            beholder.Release();
-            await Task.Delay(Speed.GetActual(m_millisecondsOptions.Value));
-
-            yield return new LineTrace(lineNumber, lineSpan, new CodeError(CodeErrorType.None));
+            m_logger.LogError(ex, "Необработанное исключение при выполнении кода.");
+            await Output.WriteLineAsync(ex.Message);
         }
     }
 
@@ -128,6 +210,7 @@ public sealed partial class CSharpLanguageRunner(
         SyntaxNode root = tree.GetRoot();
         
         SyntaxNode modifiedRoot = rewriter.Visit(root);
+        _statementLines = rewriter.StatementLines;
         string modifiedCode = modifiedRoot.ToFullString();
 
         return modifiedCode;

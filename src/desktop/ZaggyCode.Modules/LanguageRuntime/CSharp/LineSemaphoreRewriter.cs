@@ -1,10 +1,13 @@
 namespace ZaggyCode.Modules.LanguageRuntime.CSharp;
 
-//#:NO_AI
 public class LineSemaphoreRewriter(CSharpSettings settings, string semaphoreAccessExpression) : CSharpSyntaxRewriter
 {
     private readonly bool _useTopLevelStatements = settings.UseTopLevelStatements;
     private readonly string _semaphoreAccessExpression = semaphoreAccessExpression;
+    private readonly List<int> _statementLines = [];
+
+    // Строки пользовательского кода (1-based), перед которыми вставлен барьер.
+    public IReadOnlyList<int> StatementLines => _statementLines;
 
     // Вспомогательный метод для создания вызова .Wait()
     private StatementSyntax CreateWaitStatement()
@@ -32,6 +35,7 @@ public class LineSemaphoreRewriter(CSharpSettings settings, string semaphoreAcce
                 // Проверяем глобальные стейтменты (выражения, объявления и т.д.)
                 if (member is GlobalStatementSyntax globalStatement)
                 {
+                    _statementLines.Add(GetSourceLine(globalStatement));
                     StatementSyntax waitStatement = CreateWaitStatement();
                     newGlobalMembers = newGlobalMembers.Add(SyntaxFactory.GlobalStatement(waitStatement));
                 }
@@ -60,6 +64,7 @@ public class LineSemaphoreRewriter(CSharpSettings settings, string semaphoreAcce
                 // Не добавляем семафор перед фигурными скобками или пустыми стейтментами
                 if (statement is not BlockSyntax and not EmptyStatementSyntax)
                 {
+                    _statementLines.Add(GetSourceLine(statement));
                     newStatements = newStatements.Add(CreateWaitStatement());
                 }
 
@@ -73,4 +78,7 @@ public class LineSemaphoreRewriter(CSharpSettings settings, string semaphoreAcce
 
         return base.VisitMethodDeclaration(node);
     }
+
+    private static int GetSourceLine(SyntaxNode node)
+        => node.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
 }
