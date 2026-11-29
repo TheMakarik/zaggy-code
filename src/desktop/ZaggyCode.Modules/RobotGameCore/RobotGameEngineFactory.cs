@@ -1,6 +1,5 @@
 using ZaggyCode.Core.LanguageRuntime.Extensions;
 using ZaggyCode.Core.RobotGameCore.Dto;
-using ZaggyCode.Modules.LanguageRuntime.Options;
 
 namespace ZaggyCode.Modules.RobotGameCore;
 
@@ -11,7 +10,6 @@ public sealed class RobotGameEngineFactory(
     IRobotGameMapProxy mapProxy,
     IRobotGameEditorProxy editorProxy,
     IBackgroundTaskHelper backgroundTaskHelper,
-    IOptions<SpeedMillisecondsOptions> speedOptions,
     ILogger<RobotGameEngine> logger) : IRobotGameEngineFactory
 {
     private const BackgroundTaskKind LoadingTaskKind = BackgroundTaskKind.GameEngineLoading;
@@ -72,7 +70,6 @@ public sealed class RobotGameEngineFactory(
                 mapProxy,
                 editorProxy,
                 backgroundTaskHelper,
-                speedOptions,
                 logger);
 
             reporter.Report(new BackgroundProgressMove(100, LoadingTaskKind, "Игровой движок готов"));

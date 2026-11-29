@@ -1,5 +1,6 @@
 namespace ZaggyCode.Modules.LanguageRuntime.Python;
 
+/*
 [Language(Language.Python)]
 public sealed class PythonLanguageRunner : LanguageRunnerBase
 {
@@ -283,3 +284,4 @@ public sealed class PythonLanguageRunner : LanguageRunnerBase
         Debug.Assert(_scope.ContainsVariable(ClrRobotPath));
     }
 }
+*/

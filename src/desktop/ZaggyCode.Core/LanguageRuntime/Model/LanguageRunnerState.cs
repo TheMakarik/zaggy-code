@@ -6,7 +6,7 @@ namespace ZaggyCode.Core.LanguageRuntime.Model;
 public sealed class LanguageRunnerState(ExecutionSpeed speed) : INotifyPropertyChanged
 {
     public ExecutionSpeed Speed { get; init; } = speed;
-    public required ChannelWriter<ComputedLineOfCode> ExecutedLines { get; init; }
+    public required ChannelWriter<LineTrace> ExecutedLines { get; init; }
 
     public event PropertyChangedEventHandler? PropertyChanged;
 

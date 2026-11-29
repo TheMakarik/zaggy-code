@@ -7,7 +7,6 @@ public sealed class RobotGameEngine(
     IRobotGameMapProxy mapProxy,
     IRobotGameEditorProxy editorProxy,
     IBackgroundTaskHelper backgroundTaskHelper,
-    IOptions<SpeedMillisecondsOptions> speedOptions,
     ILogger<RobotGameEngine> logger) : IRobotGameEngine
 {
     public RobotGameState State { get; } = state;
@@ -49,8 +48,10 @@ public sealed class RobotGameEngine(
         ExecutionType executionType)
     {
         var useProxies = executionType == ExecutionType.ExecuteWithProxies;
+        var progress = new RobotGameRunProgress();
 
         State.IsRunning = true;
+        State.PropertyChanged += OnStatePropertyChanged;
         languageRunner.Speed = State.Speed;
 
         if (useProxies)
@@ -58,60 +59,31 @@ public sealed class RobotGameEngine(
 
         using var linkedCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 
-        var totalLines = 0UL;
-        var pointsDrew = 0UL;
-        var pointsWalked = 0UL;
-        var coinsCollected = 0;
-        var interrupted = false;
-        RobotDeadType? deadType = null;
-        CodeError? error = null;
+        EventHandler<RobotStateUpdate> onStateUpdated = (_, update) => ApplyUpdate(update, useProxies, progress);
+        executor.StateUpdated += onStateUpdated;
 
         try
         {
-            await foreach (var line in languageRunner.ExecuteAsync(code, linkedCancellation.Token))
-            {
-                if (line.CodeError.CodeErrorType != CodeErrorType.None)
-                    error ??= line.CodeError;
-
-                if (line.LineNumber > 0)
-                {
-                    totalLines++;
-
-                    if (useProxies)
-                        editorProxy.SetCurrentExecutionLine(line.LineNumber);
-                }
-
-                var actions = line.Update.Actions ?? [];
-
-                if (useProxies)
-                    ApplyActions(actions);
-
-                var deadInLine = Accumulate(actions, ref pointsDrew, ref pointsWalked, ref coinsCollected, ref deadType);
-
-                if (deadInLine)
-                {
-                    await linkedCancellation.CancelAsync();
-                    break;
-                }
-
-                // В режиме анализа UI не обновляется, поэтому и выдерживать темп показа не нужно.
-                if (useProxies)
-                    await DelayAsync(linkedCancellation.Token);
-            }
+            await RunScriptAsync(code, useProxies, linkedCancellation, progress);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            interrupted = true;
+            // Отмену запросил UI: это прерывание запуска, а не ошибка в коде пользователя.
         }
         finally
         {
+            executor.StateUpdated -= onStateUpdated;
+            State.PropertyChanged -= OnStatePropertyChanged;
+
             if (useProxies)
                 editorProxy.SetCurrentExecutionLine(0);
 
             State.IsRunning = false;
         }
 
-        var result = CreateResult(deadType, error, totalLines, pointsDrew, pointsWalked, coinsCollected, interrupted);
+        progress.Interrupted = cancellationToken.IsCancellationRequested;
+
+        var result = CreateResult(progress);
 
         logger.LogInformation(
             "Игра завершена: победа = {Win}, строк = {Lines}, закрашено = {Drew}, пройдено = {Walked}",
@@ -123,14 +95,96 @@ public sealed class RobotGameEngine(
         return result;
     }
 
-    private RobotGameResult CreateResult(
-        RobotDeadType? deadType,
-        CodeError? error,
-        ulong totalLines,
-        ulong pointsDrew,
-        ulong pointsWalked,
-        int coinsCollected,
-        bool interrupted)
+    private async Task RunScriptAsync(
+        string code,
+        bool useProxies,
+        CancellationTokenSource cancellation,
+        RobotGameRunProgress progress)
+    {
+        await languageRunner.CompileAsync(code, cancellation.Token);
+
+        await foreach (var line in languageRunner.ExecuteAsync(cancellation.Token))
+        {
+            if (line.CodeError.CodeErrorType != CodeErrorType.None)
+                progress.Error ??= line.CodeError;
+
+            if (line.LineNumber > 0)
+            {
+                progress.TotalLines++;
+
+                if (useProxies)
+                    editorProxy.SetCurrentExecutionLine(line.LineNumber);
+            }
+
+            if (progress.DeadType is null)
+                continue;
+
+            // Робот погиб: останавливаем скрипт так же, как это делала бы остановка из UI.
+            await cancellation.CancelAsync();
+            return;
+        }
+    }
+
+    // Действия робота приходят из исполнителя прямо во время выполнения строки,
+    // поэтому применяются к карте и счётчикам сразу, без накопления.
+    private void ApplyUpdate(RobotStateUpdate update, bool useProxies, RobotGameRunProgress progress)
+    {
+        if (update.Actions is null || progress.DeadType is not null)
+            return;
+
+        foreach (var action in update.Actions)
+        {
+            Accumulate(action, progress);
+
+            if (useProxies)
+                ApplyAction(action);
+
+            // После смерти робота остальные действия из пачки уже не выполнялись.
+            if (progress.DeadType is not null)
+                return;
+        }
+    }
+
+    private void ApplyAction(RobotAction action)
+    {
+        if (action.DeadType is { } deadType)
+        {
+            mapProxy.KillRobot(action.Position.X, action.Position.Y, action.Direction, deadType);
+            return;
+        }
+
+        if (action.Direction is { } direction)
+            mapProxy.SetRobotPosition(action.Position.X, action.Position.Y, direction);
+
+        if (action.CollectedCoin is { } coin)
+            mapProxy.CollectCoin(coin.X, coin.Y);
+
+        if (action.DrawnPoint is { } drawnPoint)
+            mapProxy.MarkDrawn(drawnPoint.X, drawnPoint.Y);
+    }
+
+    private static void Accumulate(RobotAction action, RobotGameRunProgress progress)
+    {
+        if (action.Direction is not null && action.DeadType is null)
+            progress.PointsWalked++;
+
+        if (action.DrawnPoint is not null)
+            progress.PointsDrew++;
+
+        if (action.CollectedCoin is not null)
+            progress.CoinsCollected++;
+
+        if (action.DeadType is { } deadType)
+            progress.DeadType = deadType;
+    }
+
+    private void OnStatePropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(RobotGameState.Speed))
+            languageRunner.Speed = State.Speed;
+    }
+
+    private RobotGameResult CreateResult(RobotGameRunProgress progress)
     {
         var map = State.Map;
         var mapState = executor.State;
@@ -147,84 +201,30 @@ public sealed class RobotGameEngine(
         var goal = map?.Points.FirstOrDefault(point => point.IsGoal);
         var onGoal = goal is null || (goal.X == mapState.Position.X && goal.Y == mapState.Position.Y);
 
-        var win = deadType is null && error is null && !interrupted
+        var win = progress.DeadType is null && progress.Error is null && !progress.Interrupted
             && allCoinsCollected && allRequiredDrawn && onGoal;
 
         return new RobotGameResult(
             win,
-            interrupted,
-            totalLines,
-            pointsDrew,
-            pointsWalked,
-            coinsCollected,
+            progress.Interrupted,
+            progress.TotalLines,
+            progress.PointsDrew,
+            progress.PointsWalked,
+            progress.CoinsCollected,
             coinsTotal,
-            deadType,
-            error);
+            progress.DeadType,
+            progress.Error);
     }
+}
 
-    private void ApplyActions(IReadOnlyCollection<RobotAction> actions)
-    {
-        foreach (var action in actions)
-        {
-            if (action.DeadType is { } deadType)
-            {
-                mapProxy.KillRobot(action.Position.X, action.Position.Y, action.Direction, deadType);
-                return;
-            }
-
-            if (action.Direction is { } direction)
-                mapProxy.SetRobotPosition(action.Position.X, action.Position.Y, direction);
-
-            if (action.CollectedCoin is { } coin)
-                mapProxy.CollectCoin(coin.X, coin.Y);
-
-            if (action.DrawnPoint is { } drawnPoint)
-                mapProxy.MarkDrawn(drawnPoint.X, drawnPoint.Y);
-        }
-    }
-
-    private static bool Accumulate(
-        IReadOnlyCollection<RobotAction> actions,
-        ref ulong pointsDrew,
-        ref ulong pointsWalked,
-        ref int coinsCollected,
-        ref RobotDeadType? deadType)
-    {
-        var dead = false;
-
-        foreach (var action in actions)
-        {
-            if (action.Direction is not null && action.DeadType is null)
-                pointsWalked++;
-
-            if (action.DrawnPoint is not null)
-                pointsDrew++;
-
-            if (action.CollectedCoin is not null)
-                coinsCollected++;
-
-            if (action.DeadType is { } type)
-            {
-                deadType = type;
-                dead = true;
-                // После смерти робота остальные действия из той же пачки уже не выполнялись.
-                break;
-            }
-        }
-
-        return dead;
-    }
-
-    private async Task DelayAsync(CancellationToken cancellationToken)
-    {
-        var milliseconds = State.Speed.GetActual(speedOptions.Value);
-        var chunk = Math.Max(1, speedOptions.Value.SleepChunk);
-
-        while (milliseconds > 0)
-        {
-            var currentChunk = Math.Min(chunk, milliseconds);
-            await Task.Delay(currentChunk, cancellationToken);
-            milliseconds -= currentChunk;
-        }
-    }
+// Накопители одного запуска: раннер отдаёт только строки, всё остальное считает движок.
+internal sealed class RobotGameRunProgress
+{
+    public ulong TotalLines { get; set; }
+    public ulong PointsDrew { get; set; }
+    public ulong PointsWalked { get; set; }
+    public int CoinsCollected { get; set; }
+    public RobotDeadType? DeadType { get; set; }
+    public CodeError? Error { get; set; }
+    public bool Interrupted { get; set; }
 }

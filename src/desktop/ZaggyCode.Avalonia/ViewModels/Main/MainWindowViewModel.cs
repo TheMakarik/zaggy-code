@@ -639,6 +639,8 @@ public partial class MainWindowViewModel : ViewModelBase
 
             var cancellationToken = _cancellationTokenSource.Token;
             var engine = await _robotGameEngineFactory.CreateAsync(engineDto, cancellationToken);
+
+            _logger.LogDebug("Выполняем код с движком {Language}", engine.ToString());
             var result = await engine.ExecuteAsync(code, cancellationToken, executionType);
 
             if (result.Error is { } error && !string.IsNullOrWhiteSpace(error.ErrorMessage))

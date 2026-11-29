@@ -27,9 +27,8 @@ public abstract class LanguageRunnerBase : ILanguageRunner
         Speed = dto.Speed;
     }
 
-    public abstract IAsyncEnumerable<ComputedLineOfCode> ExecuteAsync(
-        string code,
-        CancellationToken cancellationToken = default);
+    public abstract Task CompileAsync(string code, CancellationToken cancellationToken = default);
+    public abstract IAsyncEnumerable<LineTrace> ExecuteAsync(CancellationToken cancellationToken = default);
 
     public virtual ValueTask DisposeAsync() => ValueTask.CompletedTask;
 }

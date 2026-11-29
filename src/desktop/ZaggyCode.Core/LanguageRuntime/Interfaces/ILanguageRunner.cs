@@ -4,5 +4,6 @@ public interface ILanguageRunner : IAsyncDisposable
 {
     ExecutionSpeed Speed { get; set; }
     void Configure(LanguageRunnerDto dto);
-    IAsyncEnumerable<ComputedLineOfCode> ExecuteAsync(string code, CancellationToken cancellationToken = default);
+    Task CompileAsync(string code, CancellationToken cancellationToken = default);
+    IAsyncEnumerable<LineTrace> ExecuteAsync(CancellationToken cancellationToken = default);
 }
