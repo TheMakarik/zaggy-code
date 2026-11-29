@@ -1,0 +1,21 @@
+<ContentControl
+    x:Class="ZaggyCode.Avalonia.Views.UserControls.WindowDimmer"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <ContentControl.Template>
+        <ControlTemplate>
+            <Grid>
+                <ContentPresenter
+                    Content="{TemplateBinding Content}"
+                    ContentTemplate="{TemplateBinding ContentTemplate}" />
+                <Border
+                    Name="DimOverlay"
+                    Background="#000000"
+                    IsHitTestVisible="True"
+                    IsVisible="False"
+                    Opacity="0.45" />
+            </Grid>
+        </ControlTemplate>
+    </ContentControl.Template>
+</ContentControl>

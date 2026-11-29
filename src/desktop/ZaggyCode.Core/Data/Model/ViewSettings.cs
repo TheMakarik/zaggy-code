@@ -3,6 +3,8 @@ namespace ZaggyCode.Core.Data.Model;
 public sealed class ViewSettings : INotifyPropertyChanged
 {
     public bool UseSystemTitleBar { get; set => SetField(ref field, value); }
+
+    public bool DimParentWindows { get; set => SetField(ref field, value); } = true;
     public SidebarPosition SidebarPosition { get; set => SetField(ref field, value); }
     public int CodeFontSize { get; set => SetField(ref field, value); }
     public int TerminalFontSize { get; set => SetField(ref field, value); }

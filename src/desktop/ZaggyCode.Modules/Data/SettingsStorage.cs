@@ -14,6 +14,9 @@ public sealed class SettingsStorage<T>(
     : ISettingsStorage<T>
     where T : class, INotifyPropertyChanged
 {
+    private const string WaitDescription = "Ожидание изменений";
+    private const string SaveDescription = "Сохранение";
+
     private readonly ILogger _logger = logger;
     private readonly Lock _stateLock = new();
     private readonly Lock _flashLock = new();
@@ -119,6 +122,8 @@ public sealed class SettingsStorage<T>(
         {
             Kind = backgroundKind,
             HasNoProgress = true,
+            FirstDescription = waitBeforeFlash ? WaitDescription : SaveDescription,
+            Description = SaveDescription,
             DelegateToStart = _ => FlashCoreAsync(waitBeforeFlash)
         });
     }

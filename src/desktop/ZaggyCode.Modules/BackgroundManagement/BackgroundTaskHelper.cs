@@ -16,11 +16,17 @@ public sealed class BackgroundTaskHelper(
 
         _backgroundTasks[startDto.Kind] = backgroundTask;
 
+        logger.LogDebug("Фоновая задача «{name}» запущена: {description}",
+            taskNames.GetName(startDto.Kind),
+            startDto.Description);
+
         backgroundTask.Task.ContinueWith(task =>
         {
             progressSubscription?.Dispose();
 
-            logger.LogDebug("Заканчивается выполнение фоновой задачи «{name}»", taskNames.GetName(backgroundTask.Kind));
+            logger.LogDebug("Заканчивается выполнение фоновой задачи «{name}»: {description}",
+                taskNames.GetName(backgroundTask.Kind),
+                backgroundTask.Description);
 
             if (_backgroundTasks.TryGetValue(startDto.Kind, out var currentTask) && currentTask.Task == task)
                 _backgroundTasks.Remove(startDto.Kind);
@@ -43,7 +49,7 @@ public sealed class BackgroundTaskHelper(
 
             if (backgroundTask.HasNoProgress)
             {
-                logger.LogDebug("Фоновая задача «{name}»: {description}",
+                logger.LogDebug("Фоновая задача «{name}»: {description} (анимация)",
                     taskNames.GetName(move.Kind),
                     move.DescriptionOfNextMove);
                 return;

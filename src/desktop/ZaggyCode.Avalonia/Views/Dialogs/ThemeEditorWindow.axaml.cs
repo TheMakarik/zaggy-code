@@ -31,14 +31,14 @@ public partial class ThemeEditorWindow : Window
 
             viewModel.OpenAboutInteraction.RegisterHandler(async context =>
             {
-                await new AboutWindow().ShowDialog(this);
+                await new AboutWindow().ShowDialogDimmedAsync(this);
                 context.SetOutput(Unit.Default);
             });
 
             viewModel.OpenColorPicker.RegisterHandler(async context =>
             {
                 var window = new ColorPickerWindow { DataContext = context.Input };
-                await window.ShowDialog(this);
+                await window.ShowDialogDimmedAsync(this);
                 context.SetOutput(Unit.Default);
             });
 
@@ -67,7 +67,7 @@ public partial class ThemeEditorWindow : Window
             DataContext = new ConfirmThemeSaveViewModel(viewModel.ThemeName)
         };
 
-        var result = await dialog.ShowDialog<bool?>(this);
+        var result = await dialog.ShowDialogDimmedAsync<bool?>(this);
         if (result is null)
             return;
 

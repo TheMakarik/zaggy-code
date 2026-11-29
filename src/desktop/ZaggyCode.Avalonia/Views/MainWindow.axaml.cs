@@ -66,13 +66,22 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
 
         ObserveSettingsStorages();
 
-        var icon = ViewModel.ZaggyAssets.Value.IconPath;
+        var icon = ViewModel.AppIconPath;
         this.Icon = new WindowIcon(new Bitmap(icon));
 
         CodeThemeMenu.InvalidateVisual();
 
         AttachGameProxies();
+        AttachFooterStatus();
         RegisterInteractionHandlers();
+    }
+
+    private void AttachFooterStatus()
+    {
+        if (FooterStatusHost.Content is not null)
+            return;
+
+        FooterStatusHost.Content = new BackgroundTasksControl();
     }
 
     private void AttachGameProxies()
@@ -116,21 +125,21 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
         ViewModel.OpenSettings.RegisterHandler(async context =>
         {
             var settingsWindow = new SettingsWindow { DataContext = context.Input };
-            await settingsWindow.ShowDialog(this);
+            await settingsWindow.ShowDialogDimmedAsync(this);
             context.SetOutput(Unit.Default);
         });
 
         ViewModel.OpenAbout.RegisterHandler(async context =>
         {
             var aboutWindow = new AboutWindow();
-            await aboutWindow.ShowDialog(this);
+            await aboutWindow.ShowDialogDimmedAsync(this);
             context.SetOutput(Unit.Default);
         });
 
         ViewModel.NotImplementedOccurred.RegisterHandler(async context =>
         {
             var notImplementedWindow = new NotImplementedWindow();
-            await notImplementedWindow.ShowDialog(this);
+            await notImplementedWindow.ShowDialogDimmedAsync(this);
             context.SetOutput(Unit.Default);
         });
 
@@ -337,6 +346,12 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
 
     private void ShowToast(ToastRequest request)
     {
+        if (!Dispatcher.UIThread.CheckAccess())
+        {
+            Dispatcher.UIThread.Post(() => ShowToast(request));
+            return;
+        }
+
         if (request.ShowRevertAction)
         {
             SettingsToast.Show(

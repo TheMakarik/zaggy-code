@@ -1,13 +1,11 @@
 using ZaggyCode.Avalonia.Views.Records;
 
-namespace ZaggyCode.Avalonia.Views.Controls;
+namespace ZaggyCode.Avalonia.Views.UserControls;
 
 // Игровое поле только рисует данные карты и анимации. Логическое состояние робота
 // живёт в исполнителе, сюда оно приходит через IRobotGameMapProxy.
-public sealed class MapControl : Control
+public sealed partial class MapControl : UserControl
 {
-    private static readonly IBrush FlashBrush = new SolidColorBrush(Color.FromArgb(200, 0xFF, 0xFF, 0xFF));
-
     private const double MinCellSize = 6;
     private const double MaxCellSize = 80;
     private const double FallbackCellSize = 40;
@@ -20,8 +18,6 @@ public sealed class MapControl : Control
     private const int BumpDurationMilliseconds = 200;
     private const int FlashDurationMilliseconds = 200;
 
-    private readonly Image _robotImage = new() { Stretch = Stretch.Uniform, IsVisible = false };
-    private readonly Rectangle _flashOverlay = new() { Fill = FlashBrush, IsVisible = false };
     private readonly Dictionary<(int X, int Y), GamePoint> _points = [];
     private readonly HashSet<(int X, int Y)> _drawnPoints = [];
     private readonly HashSet<(int X, int Y)> _hiddenCoins = [];
@@ -208,10 +204,8 @@ public sealed class MapControl : Control
 
     public MapControl()
     {
+        InitializeComponent();
         Focusable = true;
-
-        VisualChildren.Add(_robotImage);
-        VisualChildren.Add(_flashOverlay);
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -264,12 +258,7 @@ public sealed class MapControl : Control
 
     private void RebuildCells()
     {
-        foreach (var cell in _cells)
-        {
-            VisualChildren.Remove(cell);
-            LogicalChildren.Remove(cell);
-        }
-
+        CellsCanvas.Children.Clear();
         _coinImages.Clear();
 
         var columns = _map?.Width ?? 0;
@@ -284,8 +273,7 @@ public sealed class MapControl : Control
                 var cell = new PointControl { DataContext = point };
                 MapAssetPaths.SetCoinPath(cell, CoinPath);
                 cells[x, y] = cell;
-                VisualChildren.Add(cell);
-                LogicalChildren.Add(cell);
+                CellsCanvas.Children.Add(cell);
             }
         }
 
@@ -340,7 +328,7 @@ public sealed class MapControl : Control
 
         _renderPosition = new RenderPosition(column, row);
         _animationTarget = new Cell(column, row);
-        _robotImage.IsVisible = true;
+        RobotImage.IsVisible = true;
 
         RefreshCoinVisibility();
         UpdateRobotSprite();
@@ -406,11 +394,12 @@ public sealed class MapControl : Control
         var x = offset.X + column * cell;
         var y = offset.Y + row * cell;
 
-        _flashOverlay.Width = cell;
-        _flashOverlay.Height = cell;
-        _flashOverlay.Opacity = FlashPeakOpacity;
-        _flashOverlay.IsVisible = true;
-        _flashOverlay.Arrange(new Rect(x, y, cell, cell));
+        FlashOverlay.Width = cell;
+        FlashOverlay.Height = cell;
+        FlashOverlay.Opacity = FlashPeakOpacity;
+        FlashOverlay.IsVisible = true;
+        Canvas.SetLeft(FlashOverlay, x);
+        Canvas.SetTop(FlashOverlay, y);
 
         var animation = new Animation
         {
@@ -444,8 +433,8 @@ public sealed class MapControl : Control
         _animationTarget = new Cell(column, row);
         ArrangeRobot(Bounds.Size);
 
-        _robotImage.Source = _sad;
-        _robotImage.IsVisible = true;
+        RobotImage.Source = _sad;
+        RobotImage.IsVisible = true;
 
         _ = RunCollisionAnimationAsync(attemptedDirection, column, row);
     }
@@ -468,7 +457,7 @@ public sealed class MapControl : Control
             };
 
             var transform = new TranslateTransform();
-            _robotImage.RenderTransform = transform;
+            RobotImage.RenderTransform = transform;
 
             var bumpAnimation = new Animation
             {
@@ -508,13 +497,13 @@ public sealed class MapControl : Control
 
             try
             {
-                await bumpAnimation.RunAsync(_robotImage);
+                await bumpAnimation.RunAsync(RobotImage);
             }
             catch (OperationCanceledException)
             {
             }
 
-            _robotImage.RenderTransform = null;
+            RobotImage.RenderTransform = null;
         }
 
         await Task.Delay(TimeSpan.FromSeconds(Math.Max(0, SadSeconds)));
@@ -594,7 +583,7 @@ public sealed class MapControl : Control
         var toY = offset.Y + target.Row * cell;
 
         var transform = new TranslateTransform();
-        _robotImage.RenderTransform = transform;
+        RobotImage.RenderTransform = transform;
 
         var animation = new Animation
         {
@@ -626,7 +615,7 @@ public sealed class MapControl : Control
 
         try
         {
-            await animation.RunAsync(_robotImage, cancellationToken);
+            await animation.RunAsync(RobotImage, cancellationToken);
         }
         finally
         {
@@ -634,7 +623,7 @@ public sealed class MapControl : Control
             {
                 _renderPosition = new RenderPosition(target.Column, target.Row);
                 _animationTarget = target;
-                _robotImage.RenderTransform = null;
+                RobotImage.RenderTransform = null;
                 ArrangeRobot(Bounds.Size);
             }
         }
@@ -650,7 +639,7 @@ public sealed class MapControl : Control
         _pumpCancellation = null;
         _isPumpRunning = false;
 
-        _robotImage.RenderTransform = null;
+        RobotImage.RenderTransform = null;
     }
 
     protected override Size MeasureOverride(Size availableSize)
@@ -682,20 +671,32 @@ public sealed class MapControl : Control
         }
 
         var childSize = new Size(cell, cell);
-        _robotImage.Measure(childSize);
-        _flashOverlay.Measure(childSize);
-
-        foreach (var cellControl in _cells)
-            cellControl.Measure(childSize);
+        ApplyChildSizes(cell);
+        base.MeasureOverride(availableSize);
 
         return new Size(totalColumns * cell, totalRows * cell);
+    }
+
+    private void ApplyChildSizes(double cell)
+    {
+        var robotCell = cell * RobotScale;
+        RobotImage.Width = robotCell;
+        RobotImage.Height = robotCell;
+        FlashOverlay.Width = cell;
+        FlashOverlay.Height = cell;
+
+        foreach (var cellControl in _cells)
+        {
+            cellControl.Width = cell;
+            cellControl.Height = cell;
+        }
     }
 
     protected override Size ArrangeOverride(Size finalSize)
     {
         ArrangeCells(finalSize);
         ArrangeRobot(finalSize);
-        return finalSize;
+        return base.ArrangeOverride(finalSize);
     }
 
     public override void Render(DrawingContext context)
@@ -768,7 +769,13 @@ public sealed class MapControl : Control
         for (var x = 0; x < _cells.GetLength(0); x++)
         {
             for (var y = 0; y < _cells.GetLength(1); y++)
-                _cells[x, y].Arrange(new Rect(offset.X + x * cell, offset.Y + y * cell, cell, cell));
+            {
+                var cellControl = _cells[x, y];
+                cellControl.Width = cell;
+                cellControl.Height = cell;
+                Canvas.SetLeft(cellControl, offset.X + x * cell);
+                Canvas.SetTop(cellControl, offset.Y + y * cell);
+            }
         }
     }
 
@@ -787,19 +794,17 @@ public sealed class MapControl : Control
         var robotCell = cell * RobotScale;
         var robotInset = (cell - robotCell) / 2;
 
-        _robotImage.Arrange(new Rect(
-            offset.X + _renderPosition.Column * cell + robotInset,
-            offset.Y + _renderPosition.Row * cell + robotInset,
-            robotCell,
-            robotCell));
+        RobotImage.Width = robotCell;
+        RobotImage.Height = robotCell;
+        Canvas.SetLeft(RobotImage, offset.X + _renderPosition.Column * cell + robotInset);
+        Canvas.SetTop(RobotImage, offset.Y + _renderPosition.Row * cell + robotInset);
 
-        if (_flashOverlay.IsVisible)
+        if (FlashOverlay.IsVisible)
         {
-            _flashOverlay.Arrange(new Rect(
-                offset.X + _flashCell.Column * cell,
-                offset.Y + _flashCell.Row * cell,
-                cell,
-                cell));
+            FlashOverlay.Width = cell;
+            FlashOverlay.Height = cell;
+            Canvas.SetLeft(FlashOverlay, offset.X + _flashCell.Column * cell);
+            Canvas.SetTop(FlashOverlay, offset.Y + _flashCell.Row * cell);
         }
     }
 
@@ -831,11 +836,11 @@ public sealed class MapControl : Control
         if (_isDead)
             return;
 
-        _robotImage.Source = _isLaggy
+        RobotImage.Source = _isLaggy
             ? LaggyFor(_robotDirection)
             : SpriteFor(_robotDirection);
 
-        _robotImage.IsVisible = true;
+        RobotImage.IsVisible = true;
     }
 
     private IImage? SpriteFor(RobotDirection robotDirection) => robotDirection switch
@@ -912,7 +917,7 @@ public sealed class MapControl : Control
     {
         try
         {
-            await animation.RunAsync(_flashOverlay, cancellationToken);
+            await animation.RunAsync(FlashOverlay, cancellationToken);
         }
         catch (OperationCanceledException)
         {
@@ -920,7 +925,7 @@ public sealed class MapControl : Control
         finally
         {
             if (!cancellationToken.IsCancellationRequested)
-                _flashOverlay.IsVisible = false;
+                FlashOverlay.IsVisible = false;
         }
     }
 }

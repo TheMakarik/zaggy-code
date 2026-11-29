@@ -18,9 +18,31 @@ internal static class DialogWindowExtensions
             });
     }
 
+    public static Task ShowDialogDimmedAsync(this Window dialog, Window owner)
+        => dialog.ShowDialogDimmedAsync<Unit>(owner);
+
+    public static async Task<TResult> ShowDialogDimmedAsync<TResult>(this Window dialog, Window owner)
+    {
+        // Родитель затемняется, пока открыто дочернее окно: сообщаем об открытии и закрытии.
+        void Notify(object? sender, EventArgs args)
+            => MessageBus.Current.SendMessage(new ChildWindowStateChangedMessage());
+
+        dialog.Opened += Notify;
+        dialog.Closed += Notify;
+
+        try
+        {
+            return await dialog.ShowDialog<TResult>(owner);
+        }
+        finally
+        {
+            MessageBus.Current.SendMessage(new ChildWindowStateChangedMessage());
+        }
+    }
+
     public static void ApplyZaggyIcon(this Window window)
     {
-        var iconPath = App.Services.GetRequiredService<IOptions<ZaggyAssetsOptions>>().Value.IconPath;
+        var iconPath = AssetPaths.Get("Asset.Icon");
         window.Icon = new WindowIcon(iconPath);
     }
 

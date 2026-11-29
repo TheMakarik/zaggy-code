@@ -9,12 +9,12 @@ public sealed partial class AddThemeViewModel : ViewModelBase, INotifyDataErrorI
 
     public Interaction<string?, Unit> CloseInteraction { get; } = new();
 
-    public string ZaggyQuestionPath { get; }
+    public string ZaggyImagePath { get; }
 
-    public AddThemeViewModel(IReadOnlyCollection<string> existingNames, string zaggyQuestionPath)
+    public AddThemeViewModel(IReadOnlyCollection<string> existingNames, string zaggyImagePath)
     {
         _existingNames = existingNames;
-        ZaggyQuestionPath = zaggyQuestionPath;
+        ZaggyImagePath = zaggyImagePath;
 
         this.WhenAnyValue(viewModel => viewModel.ThemeName)
             .Subscribe(_ =>

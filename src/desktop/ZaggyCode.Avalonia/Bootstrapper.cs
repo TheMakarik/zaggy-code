@@ -69,7 +69,6 @@ public sealed class Bootstrapper
 
         builder
             .AddOptions<FontSizeOptions>()
-            .AddOptions<CodeExamplePathOptions>()
             .AddOptions<CodeThemeDisplayNameOptions>()
             .AddOptions<CodeThemeIconOptions>()
             .AddOptions<PopupOptions>()
@@ -85,8 +84,6 @@ public sealed class Bootstrapper
             .AddOptions<PythonScriptsOptions>()
             .AddOptions<PythonDefaultSettingsOptions>()
             .AddOptions<CSharpDefaultSettingsOptions>()
-            .AddOptions<MapAssetsOptions>()
-            .AddOptions<ZaggyAssetsOptions>()
             .AddOptions<MapAnimationOptions>()
             .AddOptions<MapOptions>()
             .AddOptions<PythonValidationOptions>()
@@ -139,96 +136,20 @@ public sealed class Bootstrapper
         return Enum.GetValues<Language>().First(language => language.GetLanguageExtension() == extension);
     }
 
-    private static string GetDataDirectory()
-    {
-        if (OperatingSystem.IsWindows())
-            return Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "zaggy", "data");
-
-        if (OperatingSystem.IsMacOS())
-            return Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Library", "Application Support", "zaggy", "data");
-
-        var dataHome = Environment.GetEnvironmentVariable("XDG_DATA_HOME");
-        if (!string.IsNullOrEmpty(dataHome))
-            return Path.Join(dataHome, "zaggy");
-
-        return Path.Join(
-            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-            ".local",
-            "share",
-            "zaggy");
-    }
-
     private static void SetEnvironmentVariables()
     {
-        var appDirectory = AppContext.BaseDirectory;
-        Environment.SetEnvironmentVariable("ZAGGY_APP", appDirectory);
+        var environment = ZaggyEnvironment.Resolve();
 
-        var tempDirectory = GetTempDirectory();
-        Directory.CreateDirectory(tempDirectory);
-        Environment.SetEnvironmentVariable("ZAGGY_TEMP", tempDirectory);
-
-        var configDirectory = GetConfigDirectory();
-        Directory.CreateDirectory(configDirectory);
-        Environment.SetEnvironmentVariable("ZAGGY_CONFIG", configDirectory);
-
-        var dataDirectory = GetDataDirectory();
-        Directory.CreateDirectory(dataDirectory);
-        Environment.SetEnvironmentVariable("ZAGGY_DATA", dataDirectory);
-
-        var stateDirectory = GetStateDirectory();
-        Directory.CreateDirectory(stateDirectory);
-        Environment.SetEnvironmentVariable("ZAGGY_STATE", stateDirectory);
+        SetVariable("ZAGGY_APP", environment.AppDirectory);
+        SetVariable("ZAGGY_TEMP", environment.TempDirectory);
+        SetVariable("ZAGGY_CONFIG", environment.ConfigDirectory);
+        SetVariable("ZAGGY_DATA", environment.DataDirectory);
+        SetVariable("ZAGGY_STATE", environment.StateDirectory);
     }
 
-    private static string GetTempDirectory()
+    private static void SetVariable(string name, string directory)
     {
-        if (OperatingSystem.IsWindows())
-            return Path.Join(Environment.GetEnvironmentVariable("TEMP") ?? Path.GetTempPath(), "zaggy");
-
-        if (OperatingSystem.IsMacOS())
-            return Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Library", "Caches", "zaggy");
-
-        var runtimeDir = Environment.GetEnvironmentVariable("XDG_RUNTIME_DIR");
-        if (!string.IsNullOrEmpty(runtimeDir))
-            return Path.Join(runtimeDir, "zaggy");
-
-        return Path.Join(Path.GetTempPath(), $"zaggy-{Environment.UserName}");
-    }
-
-    private static string GetConfigDirectory()
-    {
-        if (OperatingSystem.IsWindows())
-            return Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "zaggy");
-
-        if (OperatingSystem.IsMacOS())
-            return Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Library", "Application Support", "zaggy");
-
-        var configHome = Environment.GetEnvironmentVariable("XDG_CONFIG_HOME");
-        if (!string.IsNullOrEmpty(configHome))
-            return Path.Join(configHome, "zaggy");
-
-        return Path.Join(
-            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-            ".config",
-            "zaggy");
-    }
-
-    private static string GetStateDirectory()
-    {
-        if (OperatingSystem.IsWindows())
-            return Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "zaggy");
-
-        if (OperatingSystem.IsMacOS())
-            return Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Library", "Logs", "zaggy");
-
-        var stateHome = Environment.GetEnvironmentVariable("XDG_STATE_HOME");
-        if (!string.IsNullOrEmpty(stateHome))
-            return Path.Join(stateHome, "zaggy");
-
-        return Path.Join(
-            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-            ".local",
-            "state",
-            "zaggy");
+        Directory.CreateDirectory(directory);
+        Environment.SetEnvironmentVariable(name, directory);
     }
 }

@@ -3,11 +3,11 @@
     x:DataType="vm:MainWindowViewModel"
     x:TypeArguments="vm:MainWindowViewModel"
     xmlns="https://github.com/avaloniaui"
-    xmlns:controls="clr-namespace:ZaggyCode.Avalonia.Views.Controls"
     xmlns:converters="clr-namespace:ZaggyCode.Avalonia.Views.Converters.Common"
     xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
     xmlns:records="clr-namespace:ZaggyCode.Avalonia.ViewModels.Common.Records"
     xmlns:rxui="http://reactiveui.net"
+    xmlns:userControls="clr-namespace:ZaggyCode.Avalonia.Views.UserControls"
     xmlns:vm="using:ZaggyCode.Avalonia.ViewModels.Main"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
@@ -87,7 +87,7 @@
                 </ScrollViewer>
             </Grid>
 
-            <controls:MapControl
+            <userControls:MapControl
                 BackLaggyPath="{Binding ZaggyBackLaggyPath}"
                 BackPath="{Binding ZaggyBackPath}"
                 CoinPath="{Binding CoinAssetPath}"

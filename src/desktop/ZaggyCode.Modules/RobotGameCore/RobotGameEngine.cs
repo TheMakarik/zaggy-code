@@ -22,6 +22,8 @@ public sealed class RobotGameEngine(
         {
             Kind = BackgroundTaskKind.LanguageExecution,
             HasNoProgress = true,
+            FirstDescription = "Выполнение кода",
+            Description = "Выполнение кода",
             DelegateToStart = async _ =>
             {
                 try

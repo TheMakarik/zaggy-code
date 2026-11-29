@@ -23,7 +23,7 @@ public sealed partial class AppearanceSettingsViewModel : ViewModelBase
     private readonly IThemeCreator _themeCreator;
     private readonly IThemeSearchService _themeSearchService;
     private readonly ThemeOptions _themeOptions;
-    private readonly string _zaggyQuestionPath;
+    private readonly string _themeCreationImagePath;
     private readonly ILogger<AppearanceSettingsViewModel> _logger;
 
     public int MinFontSize => _fontSizeOptions.MinFontSize;
@@ -47,7 +47,6 @@ public sealed partial class AppearanceSettingsViewModel : ViewModelBase
     public AppearanceSettingsViewModel(
         ISettingsStorage<ViewSettings> viewStorage,
         ISettingsStorage<ThemeSettings> themeSettingsStorage,
-        IOptions<CodeExamplePathOptions> codeExamplePathOptions,
         IOptions<FontSizeOptions> fontSizeOptions,
         IOptions<LoadingOptions> loadingOptions,
         IThemeCatalog themeCatalog,
@@ -57,7 +56,6 @@ public sealed partial class AppearanceSettingsViewModel : ViewModelBase
         IThemeCreator themeCreator,
         IThemeSearchService themeSearchService,
         IOptions<ThemeOptions> themeOptions,
-        IOptions<ZaggyAssetsOptions> zaggyAssets,
         ILogger<AppearanceSettingsViewModel> logger)
     {
         _viewStorage = viewStorage;
@@ -70,11 +68,11 @@ public sealed partial class AppearanceSettingsViewModel : ViewModelBase
         _themeCreator = themeCreator;
         _themeSearchService = themeSearchService;
         _themeOptions = themeOptions.Value;
-        _zaggyQuestionPath = zaggyAssets.Value.EmotionQuestion;
+        _themeCreationImagePath = AssetPaths.Get("Asset.Zaggy.EmotionWriting");
         _logger = logger;
         LoadingDotsMaxCount = loadingOptions.Value.LoadingDotsMaxCount;
-        CSharpExamplePath = codeExamplePathOptions.Value.CSharpExamplePath;
-        PythonExamplePath = codeExamplePathOptions.Value.PythonExamplePath;
+        CSharpExamplePath = AssetPaths.Get("Asset.CodeExample.CSharp");
+        PythonExamplePath = AssetPaths.Get("Asset.CodeExample.Python");
 
 #pragma warning disable AsyncVoidMethod
         _ = InitializeAvailableAppThemesAsync();
@@ -119,6 +117,12 @@ public sealed partial class AppearanceSettingsViewModel : ViewModelBase
     {
         get => _viewStorage.Value.UseSystemTitleBar;
         set => SetViewSetting(settings => settings.UseSystemTitleBar = value);
+    }
+
+    public bool DimParentWindows
+    {
+        get => _viewStorage.Value.DimParentWindows;
+        set => SetViewSetting(settings => settings.DimParentWindows = value);
     }
 
     public SidebarPosition SidebarPosition
@@ -370,7 +374,7 @@ public sealed partial class AppearanceSettingsViewModel : ViewModelBase
         try
         {
             var existingNames = AvailableAppThemes.Select(theme => theme.Name).ToList();
-            var viewModel = new AddThemeViewModel(existingNames, _zaggyQuestionPath);
+            var viewModel = new AddThemeViewModel(existingNames, _themeCreationImagePath);
             var name = await OpenAddTheme.Handle(viewModel);
             if (string.IsNullOrWhiteSpace(name))
                 return;

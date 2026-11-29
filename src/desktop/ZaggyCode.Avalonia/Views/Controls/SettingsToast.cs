@@ -91,6 +91,12 @@ public sealed class SettingsToast : Border
 
     public void Show(string message, params ToastAction[] actions)
     {
+        if (!Dispatcher.UIThread.CheckAccess())
+        {
+            Dispatcher.UIThread.Post(() => Show(message, actions));
+            return;
+        }
+
         ApplyOptions();
 
         Message = message;
