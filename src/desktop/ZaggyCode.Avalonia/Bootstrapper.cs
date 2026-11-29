@@ -1,9 +1,12 @@
+using System.Text.Json;
 using ZaggyCode.Core.LanguageRuntime.Interfaces;
 
 namespace ZaggyCode.Avalonia;
 
 public sealed class Bootstrapper
 {
+    private static ZaggyEnvironment? _environment;
+
     public async Task<IHost> LoadApplicationAsync()
     {
         SetEnvironmentVariables();
@@ -124,27 +127,38 @@ public sealed class Bootstrapper
 #endif
         }
 
+        Log.Information("Среда: {с}", JsonSerializer.Serialize(_environment, ZaggyEnvironmentSerializerContext.Default.ZaggyEnvironment));
+
+        // Тема загружается до показа главного окна, чтобы окно сразу отрисовалось в нужных цветах.
+        await ApplySavedThemeAsync(app.Services);
+
         _ = app.RunAsync();
 
         return app;
     }
 
-    // Ключ регистрации должен совпадать с ключом резолва в GameEngine — там раннеры
-    // запрашиваются по enum Language, а не по строке расширения.
-    private static Language GetLanguageKey(string extension)
+    private static async Task ApplySavedThemeAsync(IServiceProvider services)
     {
-        return Enum.GetValues<Language>().First(language => language.GetLanguageExtension() == extension);
+        try
+        {
+            await services.GetRequiredService<IThemeApplier>().ApplySavedThemeAsync();
+        }
+        catch (Exception e)
+        {
+            Log.Logger.Error(e, "Не удалось применить стартовую тему");
+        }
     }
 
     private static void SetEnvironmentVariables()
     {
-        var environment = ZaggyEnvironment.Resolve();
+        _environment = ZaggyEnvironment.Resolve();
 
-        SetVariable("ZAGGY_APP", environment.AppDirectory);
-        SetVariable("ZAGGY_TEMP", environment.TempDirectory);
-        SetVariable("ZAGGY_CONFIG", environment.ConfigDirectory);
-        SetVariable("ZAGGY_DATA", environment.DataDirectory);
-        SetVariable("ZAGGY_STATE", environment.StateDirectory);
+        SetVariable("ZAGGY_APP", _environment.AppDirectory);
+        SetVariable("ZAGGY_TEMP", _environment.TempDirectory);
+        SetVariable("ZAGGY_CONFIG", _environment.ConfigDirectory);
+        SetVariable("ZAGGY_DATA", _environment.DataDirectory);
+        SetVariable("ZAGGY_STATE", _environment.StateDirectory);
+        SetVariable("ZAGGY_CACHE", _environment.CacheDirectory);
     }
 
     private static void SetVariable(string name, string directory)

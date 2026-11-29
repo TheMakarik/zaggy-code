@@ -48,7 +48,6 @@ public partial class App : Application
             Services = host.Services;
             mainWindow.DataContext = host.Services.GetRequiredService<MainWindowViewModel>();
 
-            _ = ApplyStartupThemeAsync(host.Services);
         }
         catch (Exception ex)
         {
@@ -59,15 +58,4 @@ public partial class App : Application
         }
     }
 
-    private static async Task ApplyStartupThemeAsync(IServiceProvider services)
-    {
-        try
-        {
-            await services.GetRequiredService<IThemeApplier>().ApplySavedThemeAsync();
-        }
-        catch (Exception e)
-        {
-            Log.Logger.Error(e, "Не удалось применить стартовую тему");
-        }
-    }
 }

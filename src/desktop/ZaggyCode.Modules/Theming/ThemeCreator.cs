@@ -41,7 +41,7 @@ public sealed class ThemeCreator(
 
         await using (var metadataStream = File.Create(Path.Join(stagingDirectory, metadataOptions.Value.MetadataFile)))
         {
-            await JsonSerializer.SerializeAsync(metadataStream, metadata);
+            await JsonSerializer.SerializeAsync(metadataStream, metadata, ThemeMetadataSerializerContext.Default.ThemeMetadata);
         }
     }
 }

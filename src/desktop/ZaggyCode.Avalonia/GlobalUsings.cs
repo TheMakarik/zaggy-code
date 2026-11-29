@@ -62,6 +62,7 @@ global using VirtualTerminal.Buffer;
 global using VirtualTerminal.Interfaces;
 global using VirtualTerminal.Session;
 global using ZaggyCode.Avalonia.Extensions;
+global using ZaggyCode.Avalonia.Json;
 global using ZaggyCode.Avalonia.Options;
 global using ZaggyCode.Avalonia.ViewModels.About;
 global using ZaggyCode.Avalonia.ViewModels.Common;
