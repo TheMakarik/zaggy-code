@@ -175,6 +175,8 @@
                                 IconKind="Cog"
                                 Title="Общие" />
 
+                            <TextBlock Classes="settings-section-title" Text="Настройки" />
+
                             <CheckBox
                                 Content="Закрывать настройки при их сохранении"
                                 IsChecked="{Binding GeneralSettings.CloseSettingsOnSave}" />

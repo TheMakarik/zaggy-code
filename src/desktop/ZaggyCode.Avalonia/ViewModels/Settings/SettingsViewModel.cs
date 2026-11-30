@@ -74,13 +74,19 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
     private void UpdateChangeFlags()
     {
-        HasChanges = AppearanceSettings.HasChanges || PythonSettings.HasChanges || CSharpSettings.HasChanges;
+        HasChanges = GeneralSettings.HasChanges
+            || AppearanceSettings.HasChanges
+            || PythonSettings.HasChanges
+            || CSharpSettings.HasChanges;
         HasChangesAndPythonSettingsValid = HasChanges && PythonSettings.IsSettingsValid;
     }
 
     [ReactiveCommand]
     private async Task SaveSettingsAsync()
     {
+        if (!HasChangesAndPythonSettingsValid)
+            return;
+
         _logger.LogInformation("Сохранение настроек");
 
         var closeOnSave = GeneralSettings.CloseSettingsOnSave;

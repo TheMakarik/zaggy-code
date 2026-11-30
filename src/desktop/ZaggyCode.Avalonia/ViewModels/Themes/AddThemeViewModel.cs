@@ -149,9 +149,9 @@ public sealed partial class AddThemeViewModel : ViewModelBase
 
             await CloseInteraction.Handle(new NewThemeRequest(themeName, themeName, IsImported: true));
         }
-        catch (Exception e)
+        catch (Exception)
         {
-            Console.WriteLine(e);
+            MessageBus.Current.SendMessage(new ThemeCopiedMessage("Не удалось импортировать тему"));
         }
     }
 

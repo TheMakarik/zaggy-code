@@ -7,7 +7,7 @@
     ShowInTaskbar="False"
     SizeToContent="Height"
             Title="Новая тема"
-    Width="400"
+    Width="520"
     WindowStartupLocation="CenterOwner"
     x:Class="ZaggyCode.Avalonia.Views.Dialogs.AddThemeWindow"
     x:DataType="vm:AddThemeViewModel"
@@ -72,10 +72,14 @@
                 HorizontalAlignment="Right"
                 Orientation="Horizontal"
                 Spacing="10">
+                <StackPanel.Styles>
+                    <Style Selector="Button">
+                        <Setter Property="CornerRadius" Value="8" />
+                    </Style>
+                </StackPanel.Styles>
                 <Button
                     Command="{Binding ImportFromFileCommand}"
-                    HorizontalAlignment="Left"
-                    Margin="0,0,24,0">
+                    HorizontalAlignment="Left">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <materialIcons:MaterialIcon Kind="FileImport" />
                         <TextBlock Text="Импортировать из файла" />
