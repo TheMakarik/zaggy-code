@@ -125,6 +125,12 @@ public sealed partial class AppearanceSettingsViewModel : ViewModelBase
         set => SetViewSetting(settings => settings.DimParentWindows = value);
     }
 
+    public bool SwapCodeAndMap
+    {
+        get => _viewStorage.Value.SwapCodeAndMap;
+        set => SetViewSetting(settings => settings.SwapCodeAndMap = value);
+    }
+
     public SidebarPosition SidebarPosition
     {
         get => _viewStorage.Value.SidebarPosition;

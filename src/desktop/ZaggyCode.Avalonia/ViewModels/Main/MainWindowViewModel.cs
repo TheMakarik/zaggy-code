@@ -505,6 +505,7 @@ public partial class MainWindowViewModel : ViewModelBase
                 _viewSettingsStorage.FlashAtBackground(true);
                 break;
             case nameof(ViewSettings.DimParentWindows):
+            case nameof(ViewSettings.SwapCodeAndMap):
                 _viewSettingsStorage.FlashAtBackground(true);
                 break;
         }
