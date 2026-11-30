@@ -108,8 +108,8 @@
                         <WrapPanel />
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="records:ThemeMetadataItem">
+                <ItemsControl.DataTemplates>
+                    <DataTemplate DataType="records:ThemeMetadataItem">
                         <Button
                             Classes="app-theme-button"
                             Command="{Binding $parent[ItemsControl].((vm:AppearanceSettingsViewModel)DataContext).SelectAppThemeCommand}"
@@ -251,7 +251,34 @@
                             </Panel>
                         </Button>
                     </DataTemplate>
-                </ItemsControl.ItemTemplate>
+
+                    <DataTemplate DataType="records:AddThemeCardItem">
+                        <Button
+                            Classes="app-theme-button"
+                            Command="{Binding $parent[ItemsControl].((vm:AppearanceSettingsViewModel)DataContext).AddNewThemeCommand}"
+                            CornerRadius="12"
+                            Margin="3,10"
+                            Padding="0"
+                            ToolTip.Tip="Добавить новую тему">
+                            <Border CornerRadius="12" Padding="14">
+                                <StackPanel Spacing="8">
+                                    <Panel Height="90" Width="150">
+                                        <materialIcons:MaterialIcon
+                                            HorizontalAlignment="Center"
+                                            Kind="Plus"
+                                            VerticalAlignment="Center"
+                                            Width="64"
+                                            Height="64" />
+                                    </Panel>
+                                    <TextBlock
+                                        FontWeight="SemiBold"
+                                        HorizontalAlignment="Center"
+                                        Text="Новая тема" />
+                                </StackPanel>
+                            </Border>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.DataTemplates>
             </ItemsControl>
         </StackPanel>
     </ScrollViewer>

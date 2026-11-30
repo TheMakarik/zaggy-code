@@ -33,7 +33,7 @@ public sealed partial class AppearanceSettingsViewModel : ViewModelBase
 
     public ObservableCollection<CodeThemeItem> AvailableCodeThemes { get; } = [];
     public ObservableCollection<ThemeMetadataItem> AvailableAppThemes { get; } = [];
-    public ObservableCollection<ThemeMetadataItem> FilteredAppThemes { get; } = [];
+    public ObservableCollection<object> FilteredAppThemes { get; } = [];
     public IReadOnlyList<ThemeCreationBehavior> ThemeCreationBehaviorValues { get; } = Enum.GetValues<ThemeCreationBehavior>();
     public IReadOnlyList<SidebarPosition> SidebarPositionValues { get; } = Enum.GetValues<SidebarPosition>();
     public Interaction<string, string> ApplyCodeThemeInteraction { get; } = new();
@@ -323,6 +323,8 @@ public sealed partial class AppearanceSettingsViewModel : ViewModelBase
         FilteredAppThemes.Clear();
         foreach (var metadata in filtered)
             FilteredAppThemes.Add(itemByMetadata[metadata]);
+
+        FilteredAppThemes.Add(new AddThemeCardItem());
     }
 
     [ReactiveCommand]
