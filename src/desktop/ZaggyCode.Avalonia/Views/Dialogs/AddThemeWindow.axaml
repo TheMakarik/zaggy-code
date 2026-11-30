@@ -39,10 +39,49 @@
                 HorizontalAlignment="Center"
                 Text="Введите название новой темы" />
 
-            <TextBox
-                Name="ThemeNameBox"
-                PlaceholderText="Название темы"
-                Text="{Binding ThemeName, Mode=TwoWay}" />
+            <StackPanel Spacing="4">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                    <materialIcons:MaterialIcon
+                        Kind="Tag"
+                        VerticalAlignment="Center" />
+                    <TextBox
+                        Grid.Column="1"
+                        Name="ThemeNameBox"
+                        PlaceholderText="Название темы"
+                        Text="{Binding ThemeName, Mode=TwoWay}" />
+                </Grid>
+                <TextBlock
+                    FontSize="12"
+                    Foreground="{DynamicResource AccentBrush}"
+                    IsVisible="{Binding HasThemeNameError}"
+                    Text="{Binding ThemeNameError}"
+                    TextWrapping="Wrap" />
+            </StackPanel>
+
+            <StackPanel Spacing="4">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                    <materialIcons:MaterialIcon
+                        Kind="FileDocumentOutline"
+                        VerticalAlignment="Center" />
+                    <TextBox
+                        Grid.Column="1"
+                        Name="ThemeFileNameBox"
+                        PlaceholderText="Имя файла"
+                        Text="{Binding FileName, Mode=TwoWay}">
+                        <TextBox.InnerRightContent>
+                            <TextBlock
+                                Foreground="{DynamicResource TextMutedBrush}"
+                                Text=".zct" />
+                        </TextBox.InnerRightContent>
+                    </TextBox>
+                </Grid>
+                <TextBlock
+                    FontSize="12"
+                    Foreground="{DynamicResource AccentBrush}"
+                    IsVisible="{Binding HasFileNameError}"
+                    Text="{Binding FileNameError}"
+                    TextWrapping="Wrap" />
+            </StackPanel>
 
             <StackPanel
                 HorizontalAlignment="Right"

@@ -8,7 +8,7 @@ public sealed class ThemeCreator(
     IOptions<MetadataOptions> metadataOptions,
     XmlSerializer<Theme> themeSerializer) : IThemeCreator
 {
-    public async Task CreateAsync(Theme theme, ThemeMetadata metadata, string outputDirectory)
+    public async Task CreateAsync(Theme theme, ThemeMetadata metadata, string outputDirectory, string? fileName = null)
     {
         var stagingDirectory = Path.Join(tempFolderProvider.GetToCompressPath(), metadata.Name);
         if (Directory.Exists(stagingDirectory))
@@ -21,7 +21,7 @@ public sealed class ThemeCreator(
             await WriteThemeFilesAsync(theme, metadata, stagingDirectory);
 
             Directory.CreateDirectory(outputDirectory);
-            var archivePath = Path.Join(outputDirectory, $"{metadata.Name}{themeOptions.Value.ThemeExtensions}");
+            var archivePath = Path.Join(outputDirectory, $"{fileName ?? metadata.Name}{themeOptions.Value.ThemeExtensions}");
             await compressor.CompressAsync(archivePath, stagingDirectory);
 
             logger.LogInformation("Создан архив темы {archive} для темы {name}", archivePath, metadata.Name);

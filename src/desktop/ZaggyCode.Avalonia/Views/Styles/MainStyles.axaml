@@ -6,6 +6,7 @@
     <StyleInclude Source="/Views/Styles/Common/Sidebar.axaml" />
     <StyleInclude Source="/Views/Styles/Common/FooterBar.axaml" />
     <StyleInclude Source="/Views/Styles/Common/TextBlock.axaml" />
+    <StyleInclude Source="/Views/Styles/Common/TextBox.axaml" />
     <StyleInclude Source="/Views/Styles/Common/Label.axaml" />
     <StyleInclude Source="/Views/Styles/Common/Card.axaml" />
     <StyleInclude Source="/Views/Styles/Common/HeaderBar.axaml" />

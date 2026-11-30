@@ -38,7 +38,7 @@ public sealed partial class AppearanceSettingsViewModel : ViewModelBase
     public IReadOnlyList<SidebarPosition> SidebarPositionValues { get; } = Enum.GetValues<SidebarPosition>();
     public Interaction<string, string> ApplyCodeThemeInteraction { get; } = new();
     public Interaction<ThemeEditorViewModel, Unit> OpenThemeEditor { get; } = new();
-    public Interaction<AddThemeViewModel, string?> OpenAddTheme { get; } = new();
+    public Interaction<AddThemeViewModel, NewThemeRequest?> OpenAddTheme { get; } = new();
     public Interaction<string, Unit> ShowThemeFileInteraction { get; } = new();
     public Interaction<string, Unit> CopyThemeFileInteraction { get; } = new();
     public string CSharpExamplePath { get; }
@@ -383,12 +383,13 @@ public sealed partial class AppearanceSettingsViewModel : ViewModelBase
         try
         {
             var existingNames = AvailableAppThemes.Select(theme => theme.Name).ToList();
-            var viewModel = new AddThemeViewModel(existingNames, _themeCreationImagePath);
-            var name = await OpenAddTheme.Handle(viewModel);
-            if (string.IsNullOrWhiteSpace(name))
+            var viewModel = new AddThemeViewModel(existingNames, _themeOptions.ExternThemesFolder, _themeCreationImagePath);
+            var request = await OpenAddTheme.Handle(viewModel);
+            if (request is null)
                 return;
 
-            await CreateThemeAsync(name);
+            var name = request.Name;
+            await CreateThemeAsync(name, request.FileName);
             await ReloadAppThemesAsync();
 
             if (ThemeCreationBehavior == ThemeCreationBehavior.Nothing)
@@ -435,7 +436,7 @@ public sealed partial class AppearanceSettingsViewModel : ViewModelBase
         MessageBus.Current.SendMessage(new ThemeCopiedMessage($"Тема «{item.Name}» добавлена в буфер обмена"));
     }
 
-    private async Task CreateThemeAsync(string name)
+    private async Task CreateThemeAsync(string name, string fileName)
     {
         var source = await _themeCatalog.LoadThemeAsync("Primus")
             ?? throw new InvalidOperationException("Тема по умолчанию «Primus» не найдена");
@@ -456,7 +457,7 @@ public sealed partial class AppearanceSettingsViewModel : ViewModelBase
         };
 
         Directory.CreateDirectory(_themeOptions.ExternThemesFolder);
-        await _themeCreator.CreateAsync(source, metadata, _themeOptions.ExternThemesFolder);
+        await _themeCreator.CreateAsync(source, metadata, _themeOptions.ExternThemesFolder, fileName);
     }
 
     [ReactiveCommand]
