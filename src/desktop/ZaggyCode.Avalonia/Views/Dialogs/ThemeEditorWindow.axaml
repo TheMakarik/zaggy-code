@@ -67,41 +67,40 @@
         </Style>
     </Window.Styles>
 
-    <Grid RowDefinitions="Auto,Auto,*,Auto">
+    <Grid RowDefinitions="Auto,*,Auto">
         <controls:DialogTitleBar
             Grid.Row="0"
-            Name="CustomTitleBar"
             IconKind="{x:Static iconKinds:MaterialIconKind.Edit}"
-            Title="Редактор темы" />
-
-        <Menu
-            Classes="full-menu"
-            Grid.Row="1"
-            Margin="6,0">
-            <MenuItem Header="Файл" Icon="{materialIcons:MaterialIconExt Kind=File}">
-                <MenuItem
-                    Command="{Binding ViewXmlCommand}"
-                    Header="Просмотр XML"
-                    Icon="{materialIcons:MaterialIconExt Kind=FileCodeOutline}" />
-                <MenuItem
-                    Command="{Binding EditMetadataCommand}"
-                    Header="Редактировать Метаданные"
-                    Icon="{materialIcons:MaterialIconExt Kind=TagEdit}" />
-            </MenuItem>
-            <MenuItem Header="Справка" Icon="{materialIcons:MaterialIconExt Kind=HelpBox}">
-                <MenuItem
-                    Command="{Binding OpenAboutCommand}"
-                    Header="О приложении"
-                    Icon="{materialIcons:MaterialIconExt Kind=InfoOutline}" />
-                <MenuItem
-                    Command="{Binding OpenHelpCommand}"
-                    Header="Работа с темами"
-                    Icon="{materialIcons:MaterialIconExt Kind=BookOpenVariant}" />
-            </MenuItem>
-        </Menu>
+            Name="CustomTitleBar"
+            Title="Редактор темы">
+            <controls:DialogTitleBar.HeaderContent>
+                <Menu Classes="full-menu">
+                    <MenuItem Header="Файл" Icon="{materialIcons:MaterialIconExt Kind=File}">
+                        <MenuItem
+                            Command="{Binding ViewXmlCommand}"
+                            Header="Просмотр XML"
+                            Icon="{materialIcons:MaterialIconExt Kind=FileCodeOutline}" />
+                        <MenuItem
+                            Command="{Binding EditMetadataCommand}"
+                            Header="Редактировать Метаданные"
+                            Icon="{materialIcons:MaterialIconExt Kind=TagEdit}" />
+                    </MenuItem>
+                    <MenuItem Header="Справка" Icon="{materialIcons:MaterialIconExt Kind=HelpBox}">
+                        <MenuItem
+                            Command="{Binding OpenAboutCommand}"
+                            Header="О приложении"
+                            Icon="{materialIcons:MaterialIconExt Kind=InfoOutline}" />
+                        <MenuItem
+                            Command="{Binding OpenHelpCommand}"
+                            Header="Работа с темами"
+                            Icon="{materialIcons:MaterialIconExt Kind=BookOpenVariant}" />
+                    </MenuItem>
+                </Menu>
+            </controls:DialogTitleBar.HeaderContent>
+        </controls:DialogTitleBar>
 
         <ScrollViewer
-            Grid.Row="2"
+            Grid.Row="1"
             Margin="16">
             <ItemsControl ItemsSource="{Binding Colors}">
                 <ItemsControl.ItemTemplate>
@@ -148,7 +147,7 @@
             </ItemsControl>
         </ScrollViewer>
 
-        <Border Grid.Row="3" Padding="16,12">
+        <Border Grid.Row="2" Padding="16,12">
             <StackPanel
                 HorizontalAlignment="Right"
                 Orientation="Horizontal"

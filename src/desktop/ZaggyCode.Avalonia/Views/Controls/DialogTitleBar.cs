@@ -10,6 +10,9 @@ public sealed class DialogTitleBar : Border
     public static readonly StyledProperty<MaterialIconKind?> IconKindProperty =
         AvaloniaProperty.Register<DialogTitleBar, MaterialIconKind?>(nameof(IconKind));
 
+    public static readonly StyledProperty<object?> HeaderContentProperty =
+        AvaloniaProperty.Register<DialogTitleBar, object?>(nameof(HeaderContent));
+
     public string? Title
     {
         get => GetValue(TitleProperty);
@@ -22,10 +25,17 @@ public sealed class DialogTitleBar : Border
         set => SetValue(IconKindProperty, value);
     }
 
+    public object? HeaderContent
+    {
+        get => GetValue(HeaderContentProperty);
+        set => SetValue(HeaderContentProperty, value);
+    }
+
     public event EventHandler? CloseRequested;
 
     private readonly TextBlock _titleText;
     private readonly MaterialIcon _titleIcon;
+    private readonly ContentControl _headerContent;
     private readonly Button _minimizeButton;
     private readonly Button _closeButton;
 
@@ -56,6 +66,13 @@ public sealed class DialogTitleBar : Border
         titlePanel.Children.Add(_titleIcon);
         titlePanel.Children.Add(_titleText);
 
+        _headerContent = new ContentControl
+        {
+            VerticalAlignment = global::Avalonia.Layout.VerticalAlignment.Center,
+            Margin = new Thickness(12, 0, 0, 0)
+        };
+        _headerContent.Bind(ContentControl.ContentProperty, this.GetObservable(HeaderContentProperty));
+
         _minimizeButton = CreateWindowButton(MaterialIconKind.WindowMinimize, "Свернуть");
         _minimizeButton.Click += (_, _) =>
         {
@@ -85,10 +102,12 @@ public sealed class DialogTitleBar : Border
         buttonsPanel.Children.Add(_closeButton);
 
         var layout = new Grid();
-        layout.ColumnDefinitions = new ColumnDefinitions("*,Auto");
+        layout.ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto");
         Grid.SetColumn(titlePanel, 0);
-        Grid.SetColumn(buttonsPanel, 1);
+        Grid.SetColumn(_headerContent, 1);
+        Grid.SetColumn(buttonsPanel, 2);
         layout.Children.Add(titlePanel);
+        layout.Children.Add(_headerContent);
         layout.Children.Add(buttonsPanel);
 
         Child = layout;
@@ -98,10 +117,16 @@ public sealed class DialogTitleBar : Border
             if (TopLevel.GetTopLevel(this) is not Window window || !e.GetCurrentPoint(window).Properties.IsLeftButtonPressed)
                 return;
 
+            if (e.Source is Visual source && IsInsideHeaderContent(source))
+                return;
+
             window.BeginMoveDrag(e);
             e.Handled = true;
         };
     }
+
+    private bool IsInsideHeaderContent(Visual source)
+        => ReferenceEquals(source, _headerContent) || source.GetVisualAncestors().Contains(_headerContent);
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
