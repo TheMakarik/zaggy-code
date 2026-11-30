@@ -35,7 +35,11 @@ public partial class SettingsWindow : ReactiveWindow<SettingsViewModel>
         };
 
         MessageBus.Current.Listen<SettingsSavedMessage>()
+            .Where(message => !message.ShowInMainWindow)
             .Subscribe(_ => Dispatcher.UIThread.Post(() => SettingsToast.Show("Настройки сохранены")));
+
+        MessageBus.Current.Listen<ThemeCopiedMessage>()
+            .Subscribe(message => Dispatcher.UIThread.Post(() => SettingsToast.Show(message.Text)));
 
         MessageBus.Current.Listen<SettingsResetMessage>()
             .Subscribe(_ => Dispatcher.UIThread.Post(() => SettingsToast.Show("Настройки сброшены")));

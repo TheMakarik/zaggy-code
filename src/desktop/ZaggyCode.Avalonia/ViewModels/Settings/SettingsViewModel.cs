@@ -13,6 +13,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
     private readonly ISettingStorageFacade _storageFacade;
     private readonly ILogger<SettingsViewModel> _logger;
 
+    public GeneralSettingsViewModel GeneralSettings { get; }
     public AppearanceSettingsViewModel AppearanceSettings { get; }
     public PythonSettingsViewModel PythonSettings { get; }
     public CSharpSettingsViewModel CSharpSettings { get; }
@@ -39,6 +40,8 @@ public sealed partial class SettingsViewModel : ViewModelBase
     {
         _storageFacade = storageFacade;
         _logger = loggerFactory.CreateLogger<SettingsViewModel>();
+
+        GeneralSettings = new GeneralSettingsViewModel(viewStorage);
 
         AppearanceSettings = new AppearanceSettingsViewModel(
             viewStorage,
@@ -79,9 +82,15 @@ public sealed partial class SettingsViewModel : ViewModelBase
     private async Task SaveSettingsAsync()
     {
         _logger.LogInformation("Сохранение настроек");
+
+        var closeOnSave = GeneralSettings.CloseSettingsOnSave;
+
         await _storageFacade.FlashAllAtBackground();
         UpdateChangeFlags();
-        MessageBus.Current.SendMessage(new SettingsSavedMessage());
+        MessageBus.Current.SendMessage(new SettingsSavedMessage(!closeOnSave));
+
+        if (closeOnSave)
+            await CloseSettingsInteraction.Handle(Unit.Default);
     }
 
     [ReactiveCommand]

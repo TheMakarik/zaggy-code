@@ -345,6 +345,7 @@ public partial class MainWindowViewModel : ViewModelBase
 
 #pragma warning disable AsyncVoidMethod
         MessageBus.Current.Listen<SettingsSavedMessage>()
+            .Where(message => message.ShowInMainWindow)
             .Subscribe(async void (_) => await ShowToast.Handle(new ToastRequest("Настройки сохранены")));
 
         MessageBus.Current.Listen<SettingsResetMessage>()

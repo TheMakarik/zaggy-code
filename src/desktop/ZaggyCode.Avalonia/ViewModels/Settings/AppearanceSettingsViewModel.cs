@@ -326,6 +326,7 @@ public sealed partial class AppearanceSettingsViewModel : ViewModelBase
         {
             await _themeCopier.CopyThemeAsync(item.Source);
             await ReloadAppThemesAsync();
+            MessageBus.Current.SendMessage(new ThemeCopiedMessage($"Тема «{item.Name}» успешно скопирована"));
         }
         catch (Exception e)
         {
@@ -423,6 +424,7 @@ public sealed partial class AppearanceSettingsViewModel : ViewModelBase
         }
 
         await CopyThemeFileInteraction.Handle(path);
+        MessageBus.Current.SendMessage(new ThemeCopiedMessage($"Тема «{item.Name}» добавлена в буфер обмена"));
     }
 
     private async Task CreateThemeAsync(string name)
