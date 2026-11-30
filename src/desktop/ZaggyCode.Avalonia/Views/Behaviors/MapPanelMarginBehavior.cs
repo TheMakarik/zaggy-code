@@ -4,7 +4,7 @@ namespace ZaggyCode.Avalonia.Views.Behaviors;
 
 public sealed class MapPanelMarginBehavior : Behavior<Control>
 {
-    private static readonly Thickness LeftPositionMargin = new(5, 12, 6, 12);
+    private static readonly Thickness LeftPositionMargin = new(10, 12, 6, 12);
     private static readonly Thickness RightPositionMargin = new(6, 12, 12, 12);
 
     public static readonly StyledProperty<bool> IsSwappedProperty =
