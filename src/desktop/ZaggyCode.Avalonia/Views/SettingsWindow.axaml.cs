@@ -1,4 +1,3 @@
-using Avalonia.Platform.Storage;
 namespace ZaggyCode.Avalonia.Views;
 
 public partial class SettingsWindow : ReactiveWindow<SettingsViewModel>
@@ -54,18 +53,6 @@ public partial class SettingsWindow : ReactiveWindow<SettingsViewModel>
             {
                 Close();
                 context.SetOutput(Unit.Default);
-            });
-
-            ViewModel.PickThemeFileInteraction.RegisterHandler(async context =>
-            {
-                var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
-                {
-                    Title = "Импорт темы",
-                    AllowMultiple = false,
-                    FileTypeFilter = [new FilePickerFileType("Темы Загги") { Patterns = ["*.zct"] }]
-                });
-
-                context.SetOutput(files.Count > 0 ? files[0].TryGetLocalPath() : null);
             });
         };
     }

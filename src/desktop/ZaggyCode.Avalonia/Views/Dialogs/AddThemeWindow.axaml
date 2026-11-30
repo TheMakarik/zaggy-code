@@ -73,6 +73,15 @@
                 Orientation="Horizontal"
                 Spacing="10">
                 <Button
+                    Command="{Binding ImportFromFileCommand}"
+                    HorizontalAlignment="Left"
+                    Margin="0,0,24,0">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <materialIcons:MaterialIcon Kind="FileImport" />
+                        <TextBlock Text="Импортировать из файла" />
+                    </StackPanel>
+                </Button>
+                <Button
                     Command="{Binding CancelCommand}"
                     IsCancel="True">
                     <StackPanel Orientation="Horizontal" Spacing="6">

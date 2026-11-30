@@ -237,14 +237,6 @@
                         </Button>
                         <Button
                             Classes="settings-footer-button"
-                            Command="{Binding ImportThemeCommand}">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <materialIcons:MaterialIcon Kind="FileImport" />
-                                <TextBlock Text="Импортировать из файла" />
-                            </StackPanel>
-                        </Button>
-                        <Button
-                            Classes="settings-footer-button"
                             Command="{Binding CancelSettingsCommand}">
                             <StackPanel Orientation="Horizontal" Spacing="6">
                                 <materialIcons:MaterialIcon Kind="Close" />

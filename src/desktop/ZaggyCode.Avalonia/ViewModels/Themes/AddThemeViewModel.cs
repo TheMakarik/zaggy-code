@@ -18,6 +18,7 @@ public sealed partial class AddThemeViewModel : ViewModelBase
     [Reactive] private bool _canConfirm;
 
     public Interaction<NewThemeRequest?, Unit> CloseInteraction { get; } = new();
+    public Interaction<Unit, string?> PickFileInteraction { get; } = new();
 
     public string ZaggyImagePath { get; }
 
@@ -120,6 +121,39 @@ public sealed partial class AddThemeViewModel : ViewModelBase
     public bool HasThemeNameError => ThemeNameError is not null;
 
     public bool HasFileNameError => FileNameError is not null;
+
+    [ReactiveCommand]
+    private async Task ImportFromFile()
+    {
+        var sourcePath = await PickFileInteraction.Handle(Unit.Default);
+
+        if (string.IsNullOrWhiteSpace(sourcePath))
+            return;
+
+        if (!string.Equals(Path.GetExtension(sourcePath), ThemeExtension, StringComparison.OrdinalIgnoreCase))
+            return;
+
+        try
+        {
+            Directory.CreateDirectory(_themesFolder);
+
+            var targetPath = ThemeFileImport.BuildTargetPath(
+                _themesFolder,
+                ThemeExtension,
+                Path.GetFileName(sourcePath));
+
+            File.Copy(sourcePath, targetPath);
+
+            var themeName = Path.GetFileNameWithoutExtension(targetPath);
+            MessageBus.Current.SendMessage(new ThemeCopiedMessage($"Тема «{themeName}» импортирована"));
+
+            await CloseInteraction.Handle(new NewThemeRequest(themeName, themeName, IsImported: true));
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine(e);
+        }
+    }
 
     [ReactiveCommand(CanExecute = nameof(CanConfirm))]
     private async Task Confirm()

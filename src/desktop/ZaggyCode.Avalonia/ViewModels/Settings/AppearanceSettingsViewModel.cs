@@ -391,6 +391,12 @@ public sealed partial class AppearanceSettingsViewModel : ViewModelBase
             if (request is null)
                 return;
 
+            if (request.IsImported)
+            {
+                await ReloadAppThemesAsync();
+                return;
+            }
+
             var name = request.Name;
             await CreateThemeAsync(name, request.FileName);
             await ReloadAppThemesAsync();
