@@ -74,8 +74,11 @@
             IconKind="{x:Static iconKinds:MaterialIconKind.Edit}"
             Title="Редактор темы" />
 
-        <Menu Grid.Row="1">
-            <MenuItem Header="Файл">
+        <Menu
+            Classes="full-menu"
+            Grid.Row="1"
+            Margin="6,0">
+            <MenuItem Header="Файл" Icon="{materialIcons:MaterialIconExt Kind=File}">
                 <MenuItem
                     Command="{Binding ViewXmlCommand}"
                     Header="Просмотр XML"
@@ -85,7 +88,7 @@
                     Header="Редактировать Метаданные"
                     Icon="{materialIcons:MaterialIconExt Kind=TagEdit}" />
             </MenuItem>
-            <MenuItem Header="Справка">
+            <MenuItem Header="Справка" Icon="{materialIcons:MaterialIconExt Kind=HelpBox}">
                 <MenuItem
                     Command="{Binding OpenAboutCommand}"
                     Header="О приложении"
