@@ -65,3 +65,25 @@ public async Task LoadAsync_WhenFileCorrupted_DeletesAndCreatesNewFile()
 ## Работа с файловой системой
 Используй `TestFileSystem` из `ZaggyCode.Tests.Infrastructure`
 Формируй пути через `Path.Join`, а не `Path.Combine`
+
+## Когда запускать тесты
+
+**Тесты запускаются только если изменения затронули код, который покрыт тестами.** Если правка только в UI (XAML, styles, view-models Avalonia, code-behind) — тесты не запускаются.
+
+Покрытые тестами модули (папки `tests/ZaggyCode.Tests`):
+
+| Папка тестов | Что покрывает |
+|--------------|---------------|
+| `Archiving` | `ZaggyCode.Modules/Archiving` — архивы, чтение/запись метаданных |
+| `BackgroundManagement` | `ZaggyCode.Modules/BackgroundManagement` — фоновые задачи |
+| `Data` | `ZaggyCode.Modules/Data` — `SettingsStorage`, `TempFolderProvider` |
+| `LanguageRuntime/Validation` | валидатор имён функций Python |
+| `Languages` | раннеры языков (`LanguageRunner`, `PythonLanguageRunner`) |
+| `RobotGameCore` | `ZaggyCode.Modules/RobotGameCore` — движок, исполнитель, карта |
+| `Theming` | `ZaggyCode.Modules/Theming` — каталог/создание/копирование/редактор тем, сериализация метаданных |
+
+Запуск: `dotnet test tests/ZaggyCode.Tests` (или `--filter` по папке).
+
+## Обновление этого скилла
+
+**Любое изменение набора тестов или покрываемых модулей обязывает обновить таблицу выше** в том же изменении. Добавил новый тестовый класс/папку — добавь строку; удалил тесты — убери строку; изменил зону ответственности модуля — поправь описание.

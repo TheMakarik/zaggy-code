@@ -87,7 +87,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
         await _storageFacade.FlashAllAtBackground();
         UpdateChangeFlags();
-        MessageBus.Current.SendMessage(new SettingsSavedMessage(!closeOnSave));
+        MessageBus.Current.SendMessage(new SettingsSavedMessage(closeOnSave));
 
         if (closeOnSave)
             await CloseSettingsInteraction.Handle(Unit.Default);

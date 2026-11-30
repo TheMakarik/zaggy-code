@@ -348,8 +348,6 @@ public partial class MainWindowViewModel : ViewModelBase
             .Where(message => message.ShowInMainWindow)
             .Subscribe(async void (_) => await ShowToast.Handle(new ToastRequest("Настройки сохранены")));
 
-        MessageBus.Current.Listen<SettingsResetMessage>()
-            .Subscribe(async void (_) => await ShowToast.Handle(new ToastRequest("Настройки сброшены")));
 #pragma warning restore AsyncVoidMethod
     }
 
