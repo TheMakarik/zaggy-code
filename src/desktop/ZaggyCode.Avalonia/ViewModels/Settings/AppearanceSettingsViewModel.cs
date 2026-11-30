@@ -280,6 +280,9 @@ public sealed partial class AppearanceSettingsViewModel : ViewModelBase
         }
     }
 
+    public Task RefreshThemesAsync()
+        => ReloadAppThemesAsync();
+
     private async Task ReloadAppThemesAsync()
     {
         try
