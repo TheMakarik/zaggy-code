@@ -36,46 +36,12 @@
                 IconKind="Palette"
                 Title="Темы" />
 
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-                <materialIcons:MaterialIcon
-                    Foreground="{Binding #ThemeSearchBox.BorderBrush}"
-                    Kind="Search"
-                    VerticalAlignment="Center" />
-                <TextBox
-                    Background="{DynamicResource SearchBackgroundBrush}"
-                    CornerRadius="8"
-                    Grid.Column="1"
-                    Name="ThemeSearchBox"
-                    PlaceholderText="Поиск тем…"
-                    Text="{Binding ThemeSearchText, Mode=TwoWay}" />
-                <Grid.Styles>
-                    <Style Selector="TextBox">
-                        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
-                    </Style>
-                    <!--  Fluent в pointerover/focus подставляет почти чёрный фон, возвращаем фон темы  -->
-                    <Style Selector="TextBox /template/ Border#PART_BorderElement">
-                        <Setter Property="Background" Value="{DynamicResource SearchBackgroundBrush}" />
-                    </Style>
-                    <Style Selector="TextBox:pointerover /template/ Border#PART_BorderElement">
-                        <Setter Property="Background" Value="{DynamicResource SearchBackgroundBrush}" />
-                    </Style>
-                    <Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
-                        <Setter Property="Background" Value="{DynamicResource SearchBackgroundBrush}" />
-                    </Style>
-                    <Style Selector="TextBox:pointerover">
-                        <Setter Property="BorderBrush" Value="{DynamicResource TextPrimaryBrush}" />
-                    </Style>
-                    <Style Selector="TextBox:pointerover /template/ Border#PART_BorderElement">
-                        <Setter Property="BorderBrush" Value="{DynamicResource TextPrimaryBrush}" />
-                    </Style>
-                    <Style Selector="TextBox:focus">
-                        <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-                    </Style>
-                    <Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
-                        <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-                    </Style>
-                </Grid.Styles>
-            </Grid>
+            <controls:TextBoxWithMaterialIcon
+                IconKind="Search"
+                Name="ThemeSearchBox"
+                PlaceholderText="Поиск тем…"
+                Text="{Binding ThemeSearchText, Mode=TwoWay}"
+                TextBoxBackground="{DynamicResource SearchBackgroundBrush}" />
 
             <StackPanel
                 Orientation="Horizontal"

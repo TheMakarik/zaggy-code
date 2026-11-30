@@ -37,9 +37,10 @@ public sealed partial class AddThemeViewModel : ViewModelBase
             });
 
         this.WhenAnyValue(viewModel => viewModel.FileName)
-            .Subscribe(_ =>
+            .Subscribe(fileName =>
             {
-                if (!_isUpdatingFileName)
+                // Инициализация биндинга и авто-подстановка не считаются ручной правкой.
+                if (!_isUpdatingFileName && fileName != ToSnakeCase(ThemeName))
                     _isFileNameEditedByUser = true;
 
                 ValidateAll();
