@@ -35,7 +35,11 @@ public partial class SettingsWindow : ReactiveWindow<SettingsViewModel>
         };
 
         MessageBus.Current.Listen<SettingsSavedMessage>()
+            .Where(message => !message.ShowInMainWindow)
             .Subscribe(_ => Dispatcher.UIThread.Post(() => SettingsToast.Show("Настройки сохранены")));
+
+        MessageBus.Current.Listen<ThemeCopiedMessage>()
+            .Subscribe(message => Dispatcher.UIThread.Post(() => SettingsToast.Show(message.Text)));
 
         MessageBus.Current.Listen<SettingsResetMessage>()
             .Subscribe(_ => Dispatcher.UIThread.Post(() => SettingsToast.Show("Настройки сброшены")));
@@ -57,13 +61,22 @@ public partial class SettingsWindow : ReactiveWindow<SettingsViewModel>
     {
         base.OnClosing(eventArgs);
 
-        if (_closeConfirmed || eventArgs.IsProgrammatic || ViewModel is null || !ViewModel.HasChanges)
+        if (ShouldSkipCloseConfirmation(eventArgs))
             return;
 
         eventArgs.Cancel = true;
 
         _ = HandleCloseWithUnsavedChangesAsync();
     }
+
+    private bool ShouldSkipCloseConfirmation(WindowClosingEventArgs eventArgs)
+        => _closeConfirmed || eventArgs.IsProgrammatic || !HasUnsavedChanges();
+
+    private bool HasUnsavedChanges()
+        => ViewModel is { HasChanges: true };
+
+    private static bool ShouldSaveOnConfirm(bool? result, SettingsViewModel? viewModel)
+        => result == true && viewModel is not null;
 
     private async Task HandleCloseWithUnsavedChangesAsync()
     {
@@ -73,24 +86,13 @@ public partial class SettingsWindow : ReactiveWindow<SettingsViewModel>
         };
         var result = await confirmationWindow.ShowDialogDimmedAsync<bool?>(this);
 
-        if (result == true && ViewModel is not null)
-            ViewModel.SaveSettingsCommand.Execute(new RxVoid()).Subscribe();
-        else
-            if (ViewModel is not null)
+        if (ShouldSaveOnConfirm(result, ViewModel))
+            ViewModel!.SaveSettingsCommand.Execute(new RxVoid()).Subscribe();
+        else if (ViewModel is not null)
             await ViewModel.RevertAllChangesAsync();
 
         _closeConfirmed = true;
         Close();
     }
 
-    private void ResizeHandle_PointerPressed(object? sender, PointerPressedEventArgs e)
-    {
-        if (sender is not Border border || border.Tag is not string edgeText)
-            return;
-
-        if (!Enum.TryParse<WindowEdge>(edgeText, out var edge))
-            return;
-
-        BeginResizeDrag(edge, e);
-    }
 }

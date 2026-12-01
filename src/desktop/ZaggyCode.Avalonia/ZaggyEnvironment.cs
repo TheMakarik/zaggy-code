@@ -5,7 +5,8 @@ public sealed record ZaggyEnvironment(
     string TempDirectory,
     string ConfigDirectory,
     string DataDirectory,
-    string StateDirectory)
+    string StateDirectory,
+    string CacheDirectory)
 {
     private const string FolderName = "zaggy";
 
@@ -24,7 +25,8 @@ public sealed record ZaggyEnvironment(
             Path.Join(Environment.GetEnvironmentVariable("TEMP") ?? Path.GetTempPath(), FolderName),
             root,
             root,
-            root);
+            root,
+            Path.Join(root, "cache"));
     }
 
     private static ZaggyEnvironment ResolveLinux()
@@ -36,7 +38,9 @@ public sealed record ZaggyEnvironment(
             ResolveLinuxTempDirectory(),
             Path.Join(GetXdgDirectory("XDG_CONFIG_HOME", home, ".config"), FolderName),
             Path.Join(GetXdgDirectory("XDG_DATA_HOME", home, ".local", "share"), FolderName),
-            Path.Join(GetXdgDirectory("XDG_STATE_HOME", home, ".local", "state"), FolderName));
+            Path.Join(GetXdgDirectory("XDG_STATE_HOME", home, ".local", "state"), FolderName),
+            Path.Join(GetXdgDirectory("XDG_STATE_HOME", home, ".local", "state", "cache"), FolderName));
+        
     }
 
     private static string ResolveLinuxTempDirectory()

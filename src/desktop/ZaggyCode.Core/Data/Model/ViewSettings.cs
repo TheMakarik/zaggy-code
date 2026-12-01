@@ -5,6 +5,10 @@ public sealed class ViewSettings : INotifyPropertyChanged
     public bool UseSystemTitleBar { get; set => SetField(ref field, value); }
 
     public bool DimParentWindows { get; set => SetField(ref field, value); } = true;
+
+    public bool CloseSettingsOnSave { get; set => SetField(ref field, value); }
+
+    public bool SwapCodeAndMap { get; set => SetField(ref field, value); }
     public SidebarPosition SidebarPosition { get; set => SetField(ref field, value); }
     public int CodeFontSize { get; set => SetField(ref field, value); }
     public int TerminalFontSize { get; set => SetField(ref field, value); }

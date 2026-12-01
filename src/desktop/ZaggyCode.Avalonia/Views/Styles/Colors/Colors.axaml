@@ -64,6 +64,18 @@
     <SolidColorBrush Color="{DynamicResource AccentPressedColor}" x:Key="AccentPressedBrush" />
     <SolidColorBrush Color="{DynamicResource SystemAccentColor}" x:Key="SystemAccentBrush" />
 
+    <!--  Акцентные кисти Fluent, чтобы чекбоксы/слайдеры брали цвет темы  -->
+    <SolidColorBrush Color="{DynamicResource AccentColor}" x:Key="AccentFillColorDefaultBrush" />
+    <SolidColorBrush Color="{DynamicResource AccentHoverColor}" x:Key="AccentFillColorSecondaryBrush" />
+    <SolidColorBrush Color="{DynamicResource AccentPressedColor}" x:Key="AccentFillColorTertiaryBrush" />
+    <SolidColorBrush Color="{DynamicResource AccentColor}" x:Key="SystemControlHighlightAccentBrush" />
+    <SolidColorBrush Color="{DynamicResource AccentColor}" x:Key="CheckBoxCheckBackgroundFillChecked" />
+    <SolidColorBrush Color="{DynamicResource AccentHoverColor}" x:Key="CheckBoxCheckBackgroundFillCheckedPointerOver" />
+    <SolidColorBrush Color="{DynamicResource AccentPressedColor}" x:Key="CheckBoxCheckBackgroundFillCheckedPressed" />
+    <SolidColorBrush Color="{DynamicResource AccentColor}" x:Key="CheckBoxCheckBackgroundStrokeChecked" />
+    <SolidColorBrush Color="{DynamicResource AccentHoverColor}" x:Key="CheckBoxCheckBackgroundStrokeCheckedPointerOver" />
+    <SolidColorBrush Color="{DynamicResource AccentPressedColor}" x:Key="CheckBoxCheckBackgroundStrokeCheckedPressed" />
+
     <SolidColorBrush Color="{DynamicResource TextPrimaryColor}" x:Key="TextPrimaryBrush" />
     <SolidColorBrush Color="{DynamicResource TextMutedColor}" x:Key="TextMutedBrush" />
     <SolidColorBrush Color="{DynamicResource TextSubtleColor}" x:Key="TextSubtleBrush" />

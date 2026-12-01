@@ -53,7 +53,7 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
 
         Terminal.PropertyChanged += (_, args) =>
         {
-            if (args.Property.Name == nameof(Height) && Terminal.Height <= Terminal.MinHeight)
+            if (ShouldMaximizeTerminal(args.Property.Name))
                 MaximizeTerminalArea();
         };
 
@@ -71,9 +71,51 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
 
         CodeThemeMenu.InvalidateVisual();
 
+        ViewModel.ViewSettings.PropertyChanged += OnViewSettingsPropertyChanged;
+        Dispatcher.UIThread.Post(ApplyCodeMapOrder);
+
         AttachGameProxies();
         AttachFooterStatus();
         RegisterInteractionHandlers();
+    }
+
+    private void OnViewSettingsPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(ViewSettings.SwapCodeAndMap))
+            ApplyCodeMapOrder();
+    }
+
+    private void ApplyCodeMapOrder()
+    {
+        if (ViewModel is null)
+            return;
+
+        var columnDefinitions = CodeMapGrid.ColumnDefinitions;
+
+        if (columnDefinitions.Count < 3)
+            return;
+
+        var isSwapped = ViewModel.ViewSettings.SwapCodeAndMap;
+
+        var newCodeColumn = isSwapped ? 2 : 0;
+        var newMapColumn = isSwapped ? 0 : 2;
+
+        if (newCodeColumn == _codeColumn && newMapColumn == _mapColumn)
+            return;
+
+        // Пропорции панелей сохраняем: каждая переезжает со своей текущей шириной.
+        var codeWidth = columnDefinitions[_codeColumn].Width;
+        var mapWidth = columnDefinitions[_mapColumn].Width;
+
+        _codeColumn = newCodeColumn;
+        _mapColumn = newMapColumn;
+
+        Grid.SetColumn(CodePanel, _codeColumn);
+        Grid.SetColumn(MapPanel, _mapColumn);
+
+        columnDefinitions[_codeColumn].Width = codeWidth;
+        columnDefinitions[_mapColumn].Width = mapWidth;
+
     }
 
     private void AttachFooterStatus()
@@ -313,6 +355,8 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
     }
 
     private bool _settingsStoragesObserved;
+    private int _codeColumn;
+    private int _mapColumn = 2;
 
     private void ObserveSettingsStorages()
     {
@@ -344,6 +388,9 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
         };
     }
 
+    private bool ShouldMaximizeTerminal(string? propertyName)
+        => propertyName == nameof(Height) && Terminal.Height <= Terminal.MinHeight;
+
     private void ShowToast(ToastRequest request)
     {
         if (!Dispatcher.UIThread.CheckAccess())
@@ -363,14 +410,4 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
         SettingsToast.Show(request.Message);
     }
 
-    private void ResizeHandle_PointerPressed(object? sender, PointerPressedEventArgs e)
-    {
-        if (sender is not Border border || border.Tag is not string edgeText)
-            return;
-
-        if (!Enum.TryParse<WindowEdge>(edgeText, out var edge))
-            return;
-
-        BeginResizeDrag(edge, e);
-    }
 }

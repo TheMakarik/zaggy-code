@@ -13,6 +13,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
     private readonly ISettingStorageFacade _storageFacade;
     private readonly ILogger<SettingsViewModel> _logger;
 
+    public GeneralSettingsViewModel GeneralSettings { get; }
     public AppearanceSettingsViewModel AppearanceSettings { get; }
     public PythonSettingsViewModel PythonSettings { get; }
     public CSharpSettingsViewModel CSharpSettings { get; }
@@ -39,6 +40,8 @@ public sealed partial class SettingsViewModel : ViewModelBase
     {
         _storageFacade = storageFacade;
         _logger = loggerFactory.CreateLogger<SettingsViewModel>();
+
+        GeneralSettings = new GeneralSettingsViewModel(viewStorage);
 
         AppearanceSettings = new AppearanceSettingsViewModel(
             viewStorage,
@@ -71,17 +74,29 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
     private void UpdateChangeFlags()
     {
-        HasChanges = AppearanceSettings.HasChanges || PythonSettings.HasChanges || CSharpSettings.HasChanges;
+        HasChanges = GeneralSettings.HasChanges
+            || AppearanceSettings.HasChanges
+            || PythonSettings.HasChanges
+            || CSharpSettings.HasChanges;
         HasChangesAndPythonSettingsValid = HasChanges && PythonSettings.IsSettingsValid;
     }
 
     [ReactiveCommand]
     private async Task SaveSettingsAsync()
     {
+        if (!HasChangesAndPythonSettingsValid)
+            return;
+
         _logger.LogInformation("Сохранение настроек");
+
+        var closeOnSave = GeneralSettings.CloseSettingsOnSave;
+
         await _storageFacade.FlashAllAtBackground();
         UpdateChangeFlags();
-        MessageBus.Current.SendMessage(new SettingsSavedMessage());
+        MessageBus.Current.SendMessage(new SettingsSavedMessage(closeOnSave));
+
+        if (closeOnSave)
+            await CloseSettingsInteraction.Handle(Unit.Default);
     }
 
     [ReactiveCommand]

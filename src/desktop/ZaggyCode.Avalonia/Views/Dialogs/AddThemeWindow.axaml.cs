@@ -1,3 +1,4 @@
+using Avalonia.Platform.Storage;
 namespace ZaggyCode.Avalonia.Views.Dialogs;
 
 public partial class AddThemeWindow : Window
@@ -24,6 +25,18 @@ public partial class AddThemeWindow : Window
             {
                 Close(context.Input);
                 context.SetOutput(Unit.Default);
+            });
+
+            viewModel.PickFileInteraction.RegisterHandler(async context =>
+            {
+                var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+                {
+                    Title = "Импорт темы",
+                    AllowMultiple = false,
+                    FileTypeFilter = [new FilePickerFileType("Темы Загги") { Patterns = ["*.zct"] }]
+                });
+
+                context.SetOutput(files.Count > 0 ? files[0].TryGetLocalPath() : null);
             });
         };
     }

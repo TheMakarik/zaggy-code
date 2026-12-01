@@ -44,7 +44,7 @@ public sealed class ThemeCopier(
 
         await using (var metadataStream = File.Create(Path.Join(stagingDirectory, metadataOptions.Value.MetadataFile)))
         {
-            await JsonSerializer.SerializeAsync(metadataStream, BuildCopyMetadata(source, copyName));
+            await JsonSerializer.SerializeAsync(metadataStream, BuildCopyMetadata(source, copyName), ThemeMetadataSerializerContext.Default.ThemeMetadata);
         }
 
         await compressor.CompressAsync(targetPath, stagingDirectory);

@@ -48,60 +48,76 @@
                 Background="Transparent"
                 Cursor="TopLeftCorner"
                 Grid.Column="0"
-                Grid.Row="0"
-                PointerPressed="ResizeHandle_PointerPressed"
-                Tag="TopLeft" />
+                Grid.Row="0">
+                    <Interaction.Behaviors>
+                        <behaviors:WindowResizeBehavior Edge="NorthWest" />
+                    </Interaction.Behaviors>
+                </Border>
             <Border
                 Background="Transparent"
                 Cursor="TopSide"
                 Grid.Column="1"
-                Grid.Row="0"
-                PointerPressed="ResizeHandle_PointerPressed"
-                Tag="Top" />
+                Grid.Row="0">
+                    <Interaction.Behaviors>
+                        <behaviors:WindowResizeBehavior Edge="North" />
+                    </Interaction.Behaviors>
+                </Border>
             <Border
                 Background="Transparent"
                 Cursor="TopRightCorner"
                 Grid.Column="2"
-                Grid.Row="0"
-                PointerPressed="ResizeHandle_PointerPressed"
-                Tag="TopRight" />
+                Grid.Row="0">
+                    <Interaction.Behaviors>
+                        <behaviors:WindowResizeBehavior Edge="NorthEast" />
+                    </Interaction.Behaviors>
+                </Border>
             <Border
                 Background="Transparent"
                 Cursor="LeftSide"
                 Grid.Column="0"
                 Grid.Row="1"
-                Grid.RowSpan="5"
-                PointerPressed="ResizeHandle_PointerPressed"
-                Tag="Left" />
+                Grid.RowSpan="5">
+                    <Interaction.Behaviors>
+                        <behaviors:WindowResizeBehavior Edge="West" />
+                    </Interaction.Behaviors>
+                </Border>
             <Border
                 Background="Transparent"
                 Cursor="RightSide"
                 Grid.Column="2"
                 Grid.Row="1"
-                Grid.RowSpan="5"
-                PointerPressed="ResizeHandle_PointerPressed"
-                Tag="Right" />
+                Grid.RowSpan="5">
+                    <Interaction.Behaviors>
+                        <behaviors:WindowResizeBehavior Edge="East" />
+                    </Interaction.Behaviors>
+                </Border>
             <Border
                 Background="Transparent"
                 Cursor="BottomLeftCorner"
                 Grid.Column="0"
-                Grid.Row="6"
-                PointerPressed="ResizeHandle_PointerPressed"
-                Tag="BottomLeft" />
+                Grid.Row="6">
+                    <Interaction.Behaviors>
+                        <behaviors:WindowResizeBehavior Edge="SouthWest" />
+                    </Interaction.Behaviors>
+                </Border>
             <Border
                 Background="Transparent"
                 Cursor="BottomSide"
                 Grid.Column="1"
-                Grid.Row="6"
-                PointerPressed="ResizeHandle_PointerPressed"
-                Tag="Bottom" />
+                Grid.Row="6">
+                    <Interaction.Behaviors>
+                        <behaviors:WindowResizeBehavior Edge="South" />
+                    </Interaction.Behaviors>
+                </Border>
             <Border
                 Background="Transparent"
                 Cursor="BottomRightCorner"
                 Grid.Column="2"
-                Grid.Row="6"
-                PointerPressed="ResizeHandle_PointerPressed"
-                Tag="BottomRight" />
+                Grid.Row="6">
+                    <Interaction.Behaviors>
+                        <behaviors:WindowResizeBehavior Edge="SouthEast" />
+                    </Interaction.Behaviors>
+                </Border>
 
             <!--  Горизонтальная боковая панель (сверху или снизу)  -->
             <Border
@@ -345,6 +361,12 @@
                                     Theme="{StaticResource ZaggyToggleMenuItem}"
                                     ToggleType="CheckBox" />
                                 <MenuItem
+                                    Header="Поменять окна карты и кода местами"
+                                    Icon="{materialIcons:MaterialIconExt Kind=SwapHorizontal}"
+                                    IsChecked="{Binding ViewSettings.SwapCodeAndMap, Mode=TwoWay}"
+                                    Theme="{StaticResource ZaggyToggleMenuItem}"
+                                    ToggleType="CheckBox" />
+                                <MenuItem
                                     Command="{Binding DataContext.ChangeTerminalVisibilityCommand, ElementName=ThisWindow}"
                                     Header="Терминал"
                                     Icon="{materialIcons:MaterialIconExt Kind=Terminal}"
@@ -576,6 +598,12 @@
                                         Header="Затемнять родительские окна"
                                         Icon="{materialIcons:MaterialIconExt Kind=ContrastCircle}"
                                         IsChecked="{Binding ViewSettings.DimParentWindows, Mode=TwoWay}"
+                                        Theme="{StaticResource ZaggyToggleMenuItem}"
+                                        ToggleType="CheckBox" />
+                                    <MenuItem
+                                        Header="Поменять окна карты и кода местами"
+                                        Icon="{materialIcons:MaterialIconExt Kind=SwapHorizontal}"
+                                        IsChecked="{Binding ViewSettings.SwapCodeAndMap, Mode=TwoWay}"
                                         Theme="{StaticResource ZaggyToggleMenuItem}"
                                         ToggleType="CheckBox" />
                                     <MenuItem
@@ -816,8 +844,8 @@
                     RowDefinitions="Auto,1.3*,Auto,0.7*">
 
                     <Grid Grid.Row="1" Name="GameAndCodeGrid">
-                        <Grid ColumnDefinitions="1.15*,Auto,0.85*">
-                            <Grid Grid.Column="0">
+                        <Grid ColumnDefinitions="1.15*,Auto,0.85*" Name="CodeMapGrid">
+                            <Grid Grid.Column="0" Name="CodePanel">
                                 <Border
                                     Classes="card"
                                     IsVisible="{Binding IsCodeVisible}"
@@ -901,7 +929,11 @@
                             <Border
                                 Classes="card"
                                 Grid.Column="2"
-                                Margin="6,12,12,12">
+                                Margin="6,12,12,12"
+                                Name="MapPanel">
+                                <Interaction.Behaviors>
+                                    <behaviors:MapPanelMarginBehavior IsSwapped="{Binding ViewSettings.SwapCodeAndMap}" />
+                                </Interaction.Behaviors>
                                 <userControls:GameControl Margin="8" x:Name="GameMapView" />
                             </Border>
                         </Grid>

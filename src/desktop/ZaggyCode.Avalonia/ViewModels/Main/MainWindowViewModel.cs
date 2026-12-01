@@ -345,10 +345,9 @@ public partial class MainWindowViewModel : ViewModelBase
 
 #pragma warning disable AsyncVoidMethod
         MessageBus.Current.Listen<SettingsSavedMessage>()
+            .Where(message => message.ShowInMainWindow)
             .Subscribe(async void (_) => await ShowToast.Handle(new ToastRequest("Настройки сохранены")));
 
-        MessageBus.Current.Listen<SettingsResetMessage>()
-            .Subscribe(async void (_) => await ShowToast.Handle(new ToastRequest("Настройки сброшены")));
 #pragma warning restore AsyncVoidMethod
     }
 
@@ -506,6 +505,7 @@ public partial class MainWindowViewModel : ViewModelBase
                 _viewSettingsStorage.FlashAtBackground(true);
                 break;
             case nameof(ViewSettings.DimParentWindows):
+            case nameof(ViewSettings.SwapCodeAndMap):
                 _viewSettingsStorage.FlashAtBackground(true);
                 break;
         }

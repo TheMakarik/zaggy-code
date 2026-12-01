@@ -2,13 +2,21 @@ namespace ZaggyCode.Modules.Archiving;
 
 public sealed class MetadataParser(IOptions<MetadataOptions> options, ILogger<MetadataParser> logger) : IMetadataParser
 {
+    private static readonly JsonSerializerOptions SerializerOptions = new()
+    {
+        // Контекст покрывает рабочие типы метаданных, рефлексия — запасной путь для прочих.
+        TypeInfoResolver = JsonTypeInfoResolver.Combine(
+            ThemeMetadataSerializerContext.Default,
+            new DefaultJsonTypeInfoResolver())
+    };
+
     public async Task<T> ParseAsync<T>(Func<ValueTask<Stream>> getStreamLazyFunction, string filePath) where T : ArchiveMetadata
     {
         await using var stream = await getStreamLazyFunction();
-        var metadata = await JsonSerializer.DeserializeAsync<T>(stream)
+        var metadata = await JsonSerializer.DeserializeAsync<T>(stream, SerializerOptions)
                        ?? throw new InvalidOperationException("Не удалось десериализовать метаданные темы");
 
-        logger.LogDebug("Прочитан мета файл: {metadata}", JsonSerializer.Serialize(metadata));
+        logger.LogDebug("Прочитан мета файл: {metadata}", JsonSerializer.Serialize(metadata, SerializerOptions));
         return metadata;
     }
 

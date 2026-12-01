@@ -7,7 +7,7 @@
     ShowInTaskbar="False"
     SizeToContent="Height"
             Title="Новая тема"
-    Width="400"
+    Width="520"
     WindowStartupLocation="CenterOwner"
     x:Class="ZaggyCode.Avalonia.Views.Dialogs.AddThemeWindow"
     x:DataType="vm:AddThemeViewModel"
@@ -39,15 +39,52 @@
                 HorizontalAlignment="Center"
                 Text="Введите название новой темы" />
 
-            <TextBox
-                Name="ThemeNameBox"
-                PlaceholderText="Название темы"
-                Text="{Binding ThemeName, Mode=TwoWay}" />
+            <StackPanel Spacing="4">
+                <controls:TextBoxWithMaterialIcon
+                    IconKind="{x:Static iconKinds:MaterialIconKind.Tag}"
+                    Name="ThemeNameBox"
+                    PlaceholderText="Название темы"
+                    Text="{Binding ThemeName, Mode=TwoWay}" />
+                <TextBlock
+                    FontSize="12"
+                    Foreground="{DynamicResource AccentBrush}"
+                    IsVisible="{Binding HasThemeNameError}"
+                    Text="{Binding ThemeNameError}"
+                    TextWrapping="Wrap" />
+            </StackPanel>
+
+            <StackPanel Spacing="4">
+                <controls:TextBoxWithMaterialIcon
+                    IconKind="{x:Static iconKinds:MaterialIconKind.FileDocumentOutline}"
+                    Name="ThemeFileNameBox"
+                    PlaceholderText="Имя файла"
+                    Suffix=".zct"
+                    Text="{Binding FileName, Mode=TwoWay}" />
+                <TextBlock
+                    FontSize="12"
+                    Foreground="{DynamicResource AccentBrush}"
+                    IsVisible="{Binding HasFileNameError}"
+                    Text="{Binding FileNameError}"
+                    TextWrapping="Wrap" />
+            </StackPanel>
 
             <StackPanel
                 HorizontalAlignment="Right"
                 Orientation="Horizontal"
                 Spacing="10">
+                <StackPanel.Styles>
+                    <Style Selector="Button">
+                        <Setter Property="CornerRadius" Value="8" />
+                    </Style>
+                </StackPanel.Styles>
+                <Button
+                    Command="{Binding ImportFromFileCommand}"
+                    HorizontalAlignment="Left">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <materialIcons:MaterialIcon Kind="FileImport" />
+                        <TextBlock Text="Импортировать из файла" />
+                    </StackPanel>
+                </Button>
                 <Button
                     Command="{Binding CancelCommand}"
                     IsCancel="True">
