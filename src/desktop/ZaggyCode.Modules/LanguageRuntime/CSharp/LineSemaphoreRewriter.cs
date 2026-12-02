@@ -1,27 +1,40 @@
 namespace ZaggyCode.Modules.LanguageRuntime.CSharp;
 
+//#:NO_AI
 public class LineSemaphoreRewriter(CSharpSettings settings, string semaphoreAccessExpression) : CSharpSyntaxRewriter
 {
     private readonly bool _useTopLevelStatements = settings.UseTopLevelStatements;
     private readonly string _semaphoreAccessExpression = semaphoreAccessExpression;
-    private readonly List<int> _statementLines = [];
 
-    // Строки пользовательского кода (1-based), перед которыми вставлен барьер.
-    public IReadOnlyList<int> StatementLines => _statementLines;
-
-    // Вспомогательный метод для создания вызова .Wait()
-    private StatementSyntax CreateWaitStatement()
+    // Барьер, который сообщает движку номер строки и ждёт темпа.
+    private StatementSyntax CreateWaitStatement(int line)
     {
         InvocationExpressionSyntax waitInvocation = SyntaxFactory.InvocationExpression(
             SyntaxFactory.MemberAccessExpression(
                 SyntaxKind.SimpleMemberAccessExpression,
                 SyntaxFactory.ParseExpression(_semaphoreAccessExpression),
                 SyntaxFactory.IdentifierName("Wait")
+            ),
+            SyntaxFactory.ArgumentList(
+                SyntaxFactory.SingletonSeparatedList(
+                    SyntaxFactory.Argument(
+                        SyntaxFactory.LiteralExpression(
+                            SyntaxKind.NumericLiteralExpression,
+                            SyntaxFactory.Literal(line)
+                        )
+                    )
+                )
             )
         );
 
         return SyntaxFactory.ExpressionStatement(waitInvocation);
     }
+
+    private StatementSyntax CreateWaitStatement(SyntaxNode node)
+        => CreateWaitStatement(GetSourceLine(node));
+
+    private static int GetSourceLine(SyntaxNode node)
+        => node.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
 
     // Обработка для Top-level statements
     public override SyntaxNode? VisitCompilationUnit(CompilationUnitSyntax node)
@@ -35,8 +48,7 @@ public class LineSemaphoreRewriter(CSharpSettings settings, string semaphoreAcce
                 // Проверяем глобальные стейтменты (выражения, объявления и т.д.)
                 if (member is GlobalStatementSyntax globalStatement)
                 {
-                    _statementLines.Add(GetSourceLine(globalStatement));
-                    StatementSyntax waitStatement = CreateWaitStatement();
+                    StatementSyntax waitStatement = CreateWaitStatement(globalStatement);
                     newGlobalMembers = newGlobalMembers.Add(SyntaxFactory.GlobalStatement(waitStatement));
                 }
 
@@ -47,38 +59,87 @@ public class LineSemaphoreRewriter(CSharpSettings settings, string semaphoreAcce
             return node.WithMembers(newGlobalMembers);
         }
 
-        // Если не Top-level, передаем управление дальше по дереву (сработает VisitMethodDeclaration)
         return base.VisitCompilationUnit(node);
     }
 
-    // Обработка классического метода Main (если !_useTopLevelStatements)
-    public override SyntaxNode? VisitMethodDeclaration(MethodDeclarationSyntax node)
+    // Внутри блоков каждый оператор получает собственный шаг темпа.
+    public override SyntaxNode? VisitBlock(BlockSyntax node)
     {
-        // Если это не Main или у него нет тела, оставляем как есть
-        if (!_useTopLevelStatements && node.Identifier.Text == "Main" && node.Body != null)
+        SyntaxList<StatementSyntax> newStatements = SyntaxFactory.List<StatementSyntax>();
+
+        foreach (StatementSyntax statement in node.Statements)
         {
-            SyntaxList<StatementSyntax> newStatements = SyntaxFactory.List<StatementSyntax>();
-
-            foreach (StatementSyntax statement in node.Body.Statements)
+            if (statement is not EmptyStatementSyntax)
             {
-                // Не добавляем семафор перед фигурными скобками или пустыми стейтментами
-                if (statement is not BlockSyntax and not EmptyStatementSyntax)
-                {
-                    _statementLines.Add(GetSourceLine(statement));
-                    newStatements = newStatements.Add(CreateWaitStatement());
-                }
-
-                // Добавляем оригинальный стейтмент
-                newStatements = newStatements.Add((StatementSyntax)Visit(statement));
+                newStatements = newStatements.Add(CreateWaitStatement(statement));
             }
 
-            // Возвращаем метод с измененным телом
-            return node.WithBody(node.Body.WithStatements(newStatements));
+            newStatements = newStatements.Add((StatementSyntax)Visit(statement));
         }
 
-        return base.VisitMethodDeclaration(node);
+        return node.WithStatements(newStatements);
     }
 
-    private static int GetSourceLine(SyntaxNode node)
-        => node.GetLocation().GetLineSpan().StartLinePosition.Line + 1;
+    // Секции switch обходятся отдельно: это не блоки.
+    public override SyntaxNode? VisitSwitchSection(SwitchSectionSyntax node)
+    {
+        SyntaxList<StatementSyntax> newStatements = SyntaxFactory.List<StatementSyntax>();
+
+        foreach (StatementSyntax statement in node.Statements)
+        {
+            newStatements = newStatements.Add(CreateWaitStatement(statement));
+            newStatements = newStatements.Add((StatementSyntax)Visit(statement));
+        }
+
+        return node.WithStatements(newStatements);
+    }
+
+    public override SyntaxNode? VisitWhileStatement(WhileStatementSyntax node)
+        => node.WithStatement(WrapStatement(node.Statement));
+
+    public override SyntaxNode? VisitDoStatement(DoStatementSyntax node)
+        => node.WithStatement(WrapStatement(node.Statement));
+
+    public override SyntaxNode? VisitForStatement(ForStatementSyntax node)
+        => node.WithStatement(WrapStatement(node.Statement));
+
+    public override SyntaxNode? VisitForEachStatement(ForEachStatementSyntax node)
+        => node.WithStatement(WrapStatement(node.Statement));
+
+    public override SyntaxNode? VisitLockStatement(LockStatementSyntax node)
+        => node.WithStatement(WrapStatement(node.Statement));
+
+    public override SyntaxNode? VisitFixedStatement(FixedStatementSyntax node)
+        => node.WithStatement(WrapStatement(node.Statement));
+
+    public override SyntaxNode? VisitUsingStatement(UsingStatementSyntax node)
+        => node.WithStatement(WrapStatement(node.Statement));
+
+    public override SyntaxNode? VisitIfStatement(IfStatementSyntax node)
+    {
+        IfStatementSyntax result = node.WithStatement(WrapStatement(node.Statement));
+
+        if (node.Else is not null)
+            result = result.WithElse((ElseClauseSyntax)VisitElseClause(node.Else)!);
+
+        return result;
+    }
+
+    public override SyntaxNode? VisitElseClause(ElseClauseSyntax node)
+        => node.WithStatement(WrapStatement(node.Statement));
+
+    // Ветвь без блока оборачивается: иначе вставленный барьер становится всем её телом.
+    private StatementSyntax WrapStatement(StatementSyntax statement)
+    {
+        if (statement is EmptyStatementSyntax)
+            return statement;
+
+        if (statement is BlockSyntax)
+            return (StatementSyntax)Visit(statement)!;
+
+        return SyntaxFactory.Block(
+            CreateWaitStatement(statement),
+            (StatementSyntax)Visit(statement)!
+        );
+    }
 }
