@@ -9,7 +9,7 @@ public sealed partial class CSharpLanguageRunner(
 {
     private const string InitialCode = "Console.SetIn(Input);\r\nConsole.SetOut(Output);\r\n";
     private const int ScriptStopTimeoutMilliseconds = 1000;
-    private const int ScriptPollMilliseconds = 10;
+    private const int ScriptLineTimeoutMilliseconds = 10;
     
     private static readonly string[] defaultImports = new[]
     {
@@ -39,12 +39,10 @@ public sealed partial class CSharpLanguageRunner(
     private readonly IOptions<SpeedMillisecondsOptions> m_millisecondsOptions = millisecondsOptions;
 
     private Script<object>? _script;
-    private IReadOnlyList<int> _statementLines = [];
 
     public override async Task CompileAsync(string code, CancellationToken cancellationToken = default)
     {
         _script = null;
-        _statementLines = [];
 
         try
         {
@@ -85,12 +83,12 @@ public sealed partial class CSharpLanguageRunner(
         using CancellationTokenSource cts = CancellationTokenSource.CreateLinkedTokenSource(timeoutCts.Token, cancellationToken);
         cancellationToken = cts.Token;
 
-        SemaphoreSlim beholder = new SemaphoreSlim(0, 1);
-        CSharpLanguageRunnerScriptGlobals globals = new CSharpLanguageRunnerScriptGlobals(beholder, RobotController, Output, Input);
+        using CancellationTokenSource stopCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        ScriptExecutionPacer pacer = new ScriptExecutionPacer(stopCts.Token);
+        CSharpLanguageRunnerScriptGlobals globals = new CSharpLanguageRunnerScriptGlobals(pacer, RobotController, Output, Input);
         Script<object> script = _script;
-        IReadOnlyList<int> statementLines = _statementLines;
 
-        // RunAsync исполняет скрипт на вызывающем потоке и сразу блокируется на первом eholder.Wait()
+        // RunAsync исполняет скрипт на вызывающем потоке и сразу блокируется на первом барьере.
         TaskCompletionSource<ScriptState<object>> stateCompletion =
             new TaskCompletionSource<ScriptState<object>>(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -103,33 +101,34 @@ public sealed partial class CSharpLanguageRunner(
         scriptThread.Start();
         Task<ScriptState<object>> stateTask = stateCompletion.Task;
 
-        int lineIndex = 0;
+        TimeSpan lineTimeout = TimeSpan.FromMilliseconds(ScriptLineTimeoutMilliseconds);
         int lineSpan = 1;
 
         try
         {
-            while (!stateTask.IsCompleted && !stateTask.IsCanceled && lineIndex < statementLines.Count)
+            while (!stateTask.IsCompleted)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (beholder.CurrentCount > 0)
-                {
-                    await Task.Delay(ScriptPollMilliseconds, cancellationToken).ConfigureAwait(false);
+
+                if (!await pacer.WaitForLineAsync(lineTimeout).ConfigureAwait(false))
                     continue;
-                }
 
-                // Трасса отдаётся до Release, чтобы подсветка строки появлялась одновременно с действием робота, а не после него.
-                yield return new LineTrace(statementLines[lineIndex], lineSpan, new CodeError(CodeErrorType.None));
-                lineIndex += 1;
+                yield return new LineTrace(pacer.CurrentLine, lineSpan, new CodeError(CodeErrorType.None));
 
-                beholder.Release();
+                pacer.Continue();
 
-                // Скорость меняется на ходу, поэтому берём её перед каждым шагом.
+                // Скорость может изменяется на ходу, поэтому берём её перед каждым шагом.
                 await Task.Delay(Speed.GetActual(m_millisecondsOptions.Value), cancellationToken).ConfigureAwait(false);
             }
         }
         finally
         {
-            StopScript(scriptThread, stateTask, cancellationToken);
+            // Будим скрипт, если он остался на барьере: иначе его поток не завершится.
+            stopCts.Cancel();
+
+            if (!scriptThread.Join(ScriptStopTimeoutMilliseconds) && m_logger.IsEnabled(LogLevel.Warning))
+                m_logger.LogWarning("Скрипт C# не остановился и оставлен выполняться");
+
             if (stateTask.IsCompleted)
                 await ReportExecutionResultAsync(stateTask).ConfigureAwait(false);
         }
@@ -149,27 +148,10 @@ public sealed partial class CSharpLanguageRunner(
         {
             completion.TrySetCanceled();
         }
-        catch (ThreadInterruptedException)
-        {
-            completion.TrySetCanceled();
-        }
         catch (Exception exception)
         {
             completion.TrySetException(exception);
         }
-    }
-
-    // Барьер не умеет отменяться, поэтому при отмене будим поток скрипта
-    private void StopScript(Thread scriptThread, Task stateTask, CancellationToken cancellationToken)
-    {
-        if (stateTask.IsCompleted)
-            return;
-
-        if (cancellationToken.IsCancellationRequested)
-            scriptThread.Interrupt();
-
-        if (!scriptThread.Join(ScriptStopTimeoutMilliseconds) && m_logger.IsEnabled(LogLevel.Warning))
-            m_logger.LogWarning("Скрипт C# не остановился и оставлен выполняться");
     }
 
     private async Task ReportExecutionResultAsync(Task<ScriptState<object>> stateTask)
@@ -210,7 +192,6 @@ public sealed partial class CSharpLanguageRunner(
         SyntaxNode root = tree.GetRoot();
         
         SyntaxNode modifiedRoot = rewriter.Visit(root);
-        _statementLines = rewriter.StatementLines;
         string modifiedCode = modifiedRoot.ToFullString();
 
         return modifiedCode;

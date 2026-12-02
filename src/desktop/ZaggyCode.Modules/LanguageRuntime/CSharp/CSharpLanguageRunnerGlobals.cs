@@ -2,7 +2,7 @@ namespace ZaggyCode.Modules.LanguageRuntime.CSharp;
 
 //#:NO_AI
 public record class CSharpLanguageRunnerScriptGlobals(
-    SemaphoreSlim Beholder,
+    ScriptExecutionPacer Beholder,
     IRobotController Robot,
     TextWriter Output,
     TextReader Input
