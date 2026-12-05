@@ -10,7 +10,7 @@ public abstract class LanguageRunnerTests
 
     protected abstract string GetCode(string propertyName);
 
-    protected async Task<(IRobotController Controller, TextReader Input, TextWriter Output, List<ComputedLineOfCode> Lines)> ExecuteAsync(
+    protected async Task<(IRobotController Controller, TextReader Input, TextWriter Output, List<LineTrace> Lines)> ExecuteAsync(
         string code,
         IRobotController? controller = null,
         TextReader? input = null,
@@ -22,9 +22,10 @@ public abstract class LanguageRunnerTests
         output ??= A.Fake<TextWriter>();
 
         await using var runner = CreateRunner(controller, input, output);
+        await runner.CompileAsync(code, cancellationToken);
 
-        List<ComputedLineOfCode> lines = [];
-        await foreach (var line in runner.ExecuteAsync(code, cancellationToken))
+        List<LineTrace> lines = [];
+        await foreach (var line in runner.ExecuteAsync(cancellationToken))
             lines.Add(line);
 
         return (controller, input, output, lines);
@@ -172,9 +173,11 @@ public abstract class LanguageRunnerTests
         await using var runner = CreateRunner(controller, input, output);
 
         using var cancellationTokenSource = new CancellationTokenSource();
-        List<ComputedLineOfCode> lines = [];
+        List<LineTrace> lines = [];
 
-        await foreach (var line in runner.ExecuteAsync(GetCode("MultipleLines"), cancellationTokenSource.Token))
+        await runner.CompileAsync(GetCode("MultipleLines"), cancellationTokenSource.Token);
+
+        await foreach (var line in runner.ExecuteAsync(cancellationTokenSource.Token))
         {
             lines.Add(line);
             cancellationTokenSource.Cancel();

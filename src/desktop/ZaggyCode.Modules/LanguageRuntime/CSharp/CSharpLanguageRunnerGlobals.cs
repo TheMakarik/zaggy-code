@@ -1,8 +1,9 @@
 namespace ZaggyCode.Modules.LanguageRuntime.CSharp;
 
 //#:NO_AI
-public record CSharpLanguageRunnerScriptGlobals(
-    IRobotExecutor Robot,
+public record class CSharpLanguageRunnerScriptGlobals(
+    ScriptExecutionPacer Beholder,
+    IRobotController Robot,
     TextWriter Output,
     TextReader Input
 );
