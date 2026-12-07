@@ -843,6 +843,10 @@
                     Name="MainContentGrid"
                     RowDefinitions="Auto,1.3*,Auto,0.7*">
 
+					<Border BorderThickness="1" BorderBrush="Red" Grid.Row="0" Height="300">
+						<controls:BlockCodeEditor x:Name="BlockCodeEditor" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+					</Border>
+					
                     <Grid Grid.Row="1" Name="GameAndCodeGrid">
                         <Grid ColumnDefinitions="1.15*,Auto,0.85*" Name="CodeMapGrid">
                             <Grid Grid.Column="0" Name="CodePanel">
