@@ -10,10 +10,10 @@ public sealed record ZaggyEnvironment(
 {
     private const string FolderName = "zaggy";
 
-    public static ZaggyEnvironment Resolve()
-        => OperatingSystem.IsWindows()
-            ? ResolveWindows()
-            : ResolveLinux();
+    public static ZaggyEnvironment Resolve() =>
+        OperatingSystem.IsWindows() ? ResolveWindows() :
+        OperatingSystem.IsLinux() ? ResolveLinux() :
+        throw new InvalidOperationException($"Unsupported platform: {Environment.OSVersion.Platform}");
 
     private static ZaggyEnvironment ResolveWindows()
     {
@@ -40,7 +40,6 @@ public sealed record ZaggyEnvironment(
             Path.Join(GetXdgDirectory("XDG_DATA_HOME", home, ".local", "share"), FolderName),
             Path.Join(GetXdgDirectory("XDG_STATE_HOME", home, ".local", "state"), FolderName),
             Path.Join(GetXdgDirectory("XDG_STATE_HOME", home, ".local", "state", "cache"), FolderName));
-        
     }
 
     private static string ResolveLinuxTempDirectory()
