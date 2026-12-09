@@ -1,5 +1,6 @@
 namespace ZaggyCode.Core.RobotGameCore.Model;
 
+//Я удалил Opacity потому что в hex цветах можно настраивать альфа канал.
 [XmlRoot("point")]
 public class RobotGamePoint : INotifyPropertyChanged
 {
@@ -9,7 +10,7 @@ public class RobotGamePoint : INotifyPropertyChanged
     [XmlAttribute("y")]
     public required int Y { get; init; }
     
-    [XmlAttribute("want-draw")]
+    [XmlAttribute("require-draw")]
     [DefaultValue(false)]
     public bool RequireDraw { get; set => SetField(ref field, value); }
 
@@ -27,11 +28,11 @@ public class RobotGamePoint : INotifyPropertyChanged
 
     #region Goal
     
-    [XmlAttribute("GOAL.color1-hex", Namespace = "objects")]
+    [XmlAttribute("color1-hex", Namespace = "goal")]
     [DefaultValue(null)]
     public string? CustomGoalFirstColorHex { get; set => SetField(ref field, value); }
     
-    [XmlAttribute("GOAL.color2-hex", Namespace = "objects")]
+    [XmlAttribute("color2-hex", Namespace = "goal")]
     [DefaultValue(null)]
     public string? CustomGoalSecondColorHex { get; set => SetField(ref field, value); }
 
@@ -39,84 +40,69 @@ public class RobotGamePoint : INotifyPropertyChanged
 
     #region Core
 
-    [XmlAttribute("CORE.hex", Namespace = "objects")]
+    [XmlAttribute("point-background-hex", Namespace = "core")]
     [DefaultValue(null)]
     public string? CustomCoreBackgroundHex { get; set => SetField(ref field, value); }
     
-    [XmlAttribute("CORE.opacity", Namespace = "objects")]
-    [DefaultValue(null)]
-    public int? CustomCoreOpacity { get; set => SetField(ref field, value); }
-    
-    [XmlAttribute("CORE.drew-point-background-hex", Namespace = "objects")]
-    [DefaultValue(null)]
-    public string? CustomCoreDrewPointHex { get; set => SetField(ref field, value); }
-
-    [XmlAttribute("CORE.drew-point-opacity", Namespace = "objects")]
-    [DefaultValue(null)]
-    public double? RequireDrawCustomOpacity { get; set => SetField(ref field, value); }
 
     #endregion
 
     #region Require draw mark
 
-    [XmlAttribute("MARK.width", Namespace = "objects")]
+    [XmlAttribute("size", Namespace = "want-draw")]
     [DefaultValue(null)]
-    public double? RequireDrawMarkWidth { get; set => SetField(ref field, value); }
+    public double? RequireDrawMarkSize { get; set => SetField(ref field, value); }
 
-    [XmlAttribute("MARK.height", Namespace = "objects")]
-    [DefaultValue(null)]
-    public double? RequireDrawMarkHeight { get; set => SetField(ref field, value); }
-
-    [XmlAttribute("MARK.thickness", Namespace = "objects")]
+    [XmlAttribute("thickness", Namespace = "want-draw")]
     [DefaultValue(null)]
     public double? RequireDrawMarkThickness { get; set => SetField(ref field, value); }
-
-    [XmlAttribute("MARK.on-goal-bold", Namespace = "objects")]
-    [DefaultValue(false)]
-    public bool MakeRequireDrawOnGoalBold { get; set => SetField(ref field, value); }
-
+    
+    [XmlAttribute("drew-background-hex", Namespace = "want-draw")]
+    [DefaultValue(null)]
+    public string? CustomCoreDrewPointHex { get; set => SetField(ref field, value); }
+    
     #endregion
 
     #region Core border
 
-    [XmlAttribute("CORE_BORDER.hex", Namespace = "objects")]
+    [XmlAttribute("border.hex", Namespace = "core")]
     [DefaultValue(null)]
     public string? CustomBorderHex { get; set => SetField(ref field, value); }
     
-    [XmlAttribute("CORE_BORDER.is_visible", Namespace = "objects")]
+    [XmlAttribute("border.is_visible", Namespace = "core")]
     [DefaultValue(true)]
     public bool CustomBorderVisible { get; set => SetField(ref field, value); } = true;
     
-    [XmlAttribute("CORE_BORDER.radius-left-top", Namespace = "objects")]
+    [XmlAttribute("border.radius-left-top", Namespace = "core")]
     [DefaultValue(null)]
     public int? CustomBorderRadiusLeftTop { get; set => SetField(ref field, value); }
     
-    [XmlAttribute("CORE_BORDER.radius-left-bottom", Namespace = "objects")]
+    [XmlAttribute("border.radius-left-bottom", Namespace = "core")]
     [DefaultValue(null)]
     public int? CustomBorderRadiusLeftBottom { get; set => SetField(ref field, value); }
     
-    [XmlAttribute("CORE_BORDER.radius-right-top", Namespace = "objects")]
+    [XmlAttribute("border.radius-right-top", Namespace = "core")]
     [DefaultValue(null)]
     public int? CustomBorderRadiusRightTop { get; set => SetField(ref field, value); }
     
-    [XmlAttribute("CORE_BORDER.radius-right-bottom", Namespace = "objects")]
+    [XmlAttribute("border.radius-right-bottom", Namespace = "core")]
     [DefaultValue(null)]
     public int? CustomBorderRadiusRightBottom { get; set => SetField(ref field, value); }
 
     
-    [XmlAttribute("CORE_BORDER.margin-top", Namespace = "objects")]
+    [XmlAttribute("border.margin-top", Namespace = "core")]
     [DefaultValue(null)]
     public int? CustomBorderMarginTop { get; set => SetField(ref field, value); }
     
-    [XmlAttribute("CORE_BORDER.margin-bottom", Namespace = "objects")]
+    [XmlAttribute("border.margin-bottom", Namespace = "core")]
     [DefaultValue(null)]
     public int? CustomBorderMarginBottom { get; set => SetField(ref field, value); }
     
-    [XmlAttribute("CORE_BORDER.margin-right", Namespace = "objects")]
+    [XmlAttribute("border.margin-right", Namespace = "core")]
     [DefaultValue(null)]
     public int? CustomBorderMarginRight { get; set => SetField(ref field, value); }
     
-    [XmlAttribute("CORE_BORDER.margin-left", Namespace = "objects")]
+    [XmlAttribute("border.margin-left", Namespace = "core")]
     [DefaultValue(null)]
     public int? CustomBorderMarginLeft { get; set => SetField(ref field, value); }
 
@@ -124,22 +110,17 @@ public class RobotGamePoint : INotifyPropertyChanged
 
     #region Wall
 
-    [XmlAttribute("WALL.type", Namespace = "objects")]
+    [XmlAttribute("type", Namespace = "wall")]
     public RobotWallType WallType { get; set => SetField(ref field, value); }
     
-    [XmlAttribute("WALL.hex", Namespace = "objects")]
+    [XmlAttribute("hex", Namespace = "wall")]
     [DefaultValue(null)]
     public string? CustomWallOnPointHex { get; set => SetField(ref field, value); }
     
-    [XmlAttribute("WALL.border-hex", Namespace = "objects")]
+    [XmlAttribute("border-hex", Namespace = "wall")]
     [DefaultValue(null)]
     public string? CustomWallBorderOnPointHex { get; set => SetField(ref field, value); }
     
-    
-    [XmlAttribute("WALL.opacity", Namespace = "objects")]
-    [DefaultValue(null)]
-    public int? CustomWallOpacity { get; set => SetField(ref field, value); }
-
     #endregion
     
     

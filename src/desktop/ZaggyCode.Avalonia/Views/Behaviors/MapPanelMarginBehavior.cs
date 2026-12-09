@@ -1,5 +1,3 @@
-using Avalonia.Xaml.Interactivity;
-
 namespace ZaggyCode.Avalonia.Views.Behaviors;
 
 public sealed class MapPanelMarginBehavior : Behavior<Control>

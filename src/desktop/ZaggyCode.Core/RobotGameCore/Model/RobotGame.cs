@@ -3,16 +3,16 @@ namespace ZaggyCode.Core.RobotGameCore.Model;
 [XmlRoot("game")]
 public sealed class RobotGame : INotifyPropertyChanged, INotifyCollectionChanged
 {
-    [XmlAttribute("name")]
+    [XmlAttribute("name", Namespace = "meta")]
     public string? Name { get; set => SetField(ref field, value); }
 
     [XmlIgnore]
     public string? Path { get; set; }
 
-    [XmlAttribute("description")]
+    [XmlAttribute("description", Namespace = "meta")]
     public string? Description { get; set => SetField(ref field, value); }
 
-    [XmlAttribute("author")]
+    [XmlAttribute("author", Namespace = "meta")]
     public string? Author { get; set => SetField(ref field, value); }
 
     [XmlArray("maps-collection")]
