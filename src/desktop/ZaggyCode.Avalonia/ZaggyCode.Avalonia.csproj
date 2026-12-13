@@ -34,12 +34,12 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="Avalonia" Version="12.1.1" />
+        <PackageReference Include="Avalonia" Version="12.1.6" />
         <PackageReference Include="Avalonia.Controls.ColorPicker" Version="12.1.1" />
         <PackageReference Include="Avalonia.AvaloniaEdit" Version="12.0.0" />
-        <PackageReference Include="Avalonia.Desktop" Version="12.1.1" />
-        <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.1" />
-        <PackageReference Include="Avalonia.Fonts.Inter" Version="12.1.1" />
+        <PackageReference Include="Avalonia.Desktop" Version="12.1.6" />
+        <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.6" />
+        <PackageReference Include="Avalonia.Fonts.Inter" Version="12.1.6" />
         <PackageReference Include="Avalonia.Wayland" Version="12.1.1" />
         <PackageReference Include="AvaloniaEdit.TextMate" Version="12.0.0" />
         <PackageReference Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3">
@@ -67,7 +67,7 @@
         <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
         <PackageReference Include="Svg.Controls.Skia.Avalonia" Version="12.0.0.17" />
         <PackageReference Include="System.Reactive" Version="7.0.0" />
-        <PackageReference Include="VirtualTerminal.Avalonia" Version="1.11.0" />
+        <PackageReference Include="VirtualTerminal.Avalonia" Version="1.14.0" />
         <PackageReference Include="Xaml.Behaviors.Interactivity" Version="12.0.0.1" />
     </ItemGroup>
 
