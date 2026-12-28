@@ -1,6 +1,9 @@
-# Обновление библиотек
+# Обновление NuGet-пакетов
+
+Что делать при обновлении версий NuGet-пакетов в проекте.
 
 ## Что обновлять
+
 Версии зависимостей — в `PackageReference` внутри `*.csproj`:
 
 - `src/desktop/ZaggyCode.Avalonia/ZaggyCode.Avalonia.csproj`
@@ -9,6 +12,7 @@
 - `tests/ZaggyCode.Tests/ZaggyCode.Tests.csproj`
 
 ## Обязательное правило
+
 **После любого обновления пакета обнови его версию в списке компонентов окна «О приложении».**
 
 Версии компонентов хранятся не в ассембли и не в коде, а в `appsettings.json`:
@@ -28,11 +32,10 @@ src/desktop/ZaggyCode.Avalonia/appsettings.json → "AboutOptions" → "Componen
 | `GitHubUrl` | Необязательный репозиторий |
 | `IconFileName` | Имя файла иконки в папке `ComponentsIconsFolder` |
 
-Иконки лежат в `src/desktop/ZaggyCode.Avalonia/Assets/ComponentsIcons`.
-Если у пакета появилось/сменилось лого — положи его туда и обнови `IconFileName`.
-Для пакетов Microsoft используй `dotnet.svg`, для пакетов без собственного лого — `nuget.svg`.
+Иконки лежат в `src/desktop/ZaggyCode.Avalonia/Assets/ComponentsIcons`. Если у пакета появилось или сменилось лого — положи его туда и обнови `IconFileName`. Для пакетов Microsoft используй `dotnet.svg`, для пакетов без собственного лого — `nuget.svg`.
 
 ## Порядок действий
+
 1. Обнови `PackageReference` в нужном `.csproj`.
 2. Найди этот пакет в секции `AboutOptions.Components` в `appsettings.json` и обнови `Version`.
 3. Если пакета в списке ещё нет — добавь объект компонента и иконку; ставь его в списке по важности, а не по алфавиту.
@@ -40,12 +43,14 @@ src/desktop/ZaggyCode.Avalonia/appsettings.json → "AboutOptions" → "Componen
 5. Проверь окно «О приложении» → вкладка «Компоненты»: название, версия и кнопки должны отображаться.
 
 ## Если иконки нет
+
 `AboutViewModel` проверяет существование файла иконки через `File.Exists`:
 
 - при отсутствии файла компонент логируется как ошибка и **пропускается** (окно не падает);
 - поэтому для нового компонента обязательно добавь файл иконки, иначе он не появится в списке.
 
 ## Текущие компоненты
+
 Порядок в `appsettings.json` — это порядок отображения (по важности), а не алфавитный.
 
 | Компонент | Пакет | Иконка |
@@ -71,7 +76,4 @@ src/desktop/ZaggyCode.Avalonia/appsettings.json → "AboutOptions" → "Componen
 | VirtualTerminal | `VirtualTerminal.Avalonia` | `nuget.svg` |
 | Material.Icons.Avalonia | `Material.Icons.Avalonia` | `materialdesignicons.svg` |
 
-Пакеты одного семейства не дублируются отдельными строками: `Avalonia.*` покрывает `AvaloniaUI`,
-`Microsoft.Extensions.*` — `Microsoft.Extensions.Hosting`, `Serilog.*` — `Serilog`.
-Сборочные генераторы и dev-инструменты (`ReactiveUI.SourceGenerators`, `AvaloniaUI.DiagnosticsSupport`)
-в список компонентов не входят.
+Пакеты одного семейства не дублируются отдельными строками: `Avalonia.*` покрывает `AvaloniaUI`, `Microsoft.Extensions.*` — `Microsoft.Extensions.Hosting`, `Serilog.*` — `Serilog`. Сборочные генераторы и dev-инструменты (`ReactiveUI.SourceGenerators`, `AvaloniaUI.DiagnosticsSupport`) в список компонентов не входят.
