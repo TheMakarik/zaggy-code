@@ -121,7 +121,7 @@ var primus = CreateTheme(
     terminalBackground: "#1A1A1A", terminalForeground: "#F0F0F0",
     sidebar: "#242424",
     systemAccent: "#8A9A7A",
-    mapWall: "#8A8F96", mapPointBorder: "#8A9A7A",
+    mapWall: "#3D3D3D", mapPointBorder: "#8A9A7A",
     mapSea: "#161616", mapPainted: "#73F2C14E",
     mapRequireDraw: "#8A9A7A",
     goalColor1: "#000000", goalColor2: "#FFFFFF");
