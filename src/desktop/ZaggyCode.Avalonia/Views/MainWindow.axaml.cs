@@ -12,6 +12,8 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
     private RobotGameTerminalProxy? _terminalProxy;
     private RobotGameMapProxy? _mapProxy;
     private TextMate.Installation? _textMateInstallation;
+    private RegistryOptions? _textMateRegistryOptions;
+    private IDisposable? _languageHighlightingSubscription;
 
     public MainWindow()
     {
@@ -77,6 +79,11 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
         AttachGameProxies();
         AttachFooterStatus();
         RegisterInteractionHandlers();
+
+        _languageHighlightingSubscription?.Dispose();
+        _languageHighlightingSubscription = ViewModel
+            .WhenAnyValue(vm => vm.SelectedLanguage)
+            .Subscribe(ApplyLanguageHighlighting);
     }
 
     private void OnViewSettingsPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -326,10 +333,20 @@ public partial class MainWindow : ReactiveWindow<MainWindowViewModel>
         if (!Enum.TryParse<ThemeName>(themeName, out var theme))
             theme = ThemeName.VisualStudioDark;
 
-        var registryOptions = new RegistryOptions(theme);
-        _textMateInstallation = Editor.InstallTextMate(registryOptions);
-        _textMateInstallation.SetGrammar(registryOptions.GetScopeByLanguageId(registryOptions.GetLanguageByExtension(Language.Python.GetLanguageExtension()).Id));
-        _textMateInstallation.SetTheme(registryOptions.LoadTheme(theme));
+        _textMateRegistryOptions = new RegistryOptions(theme);
+        _textMateInstallation = Editor.InstallTextMate(_textMateRegistryOptions);
+        ApplyLanguageHighlighting(ViewModel?.SelectedLanguage ?? Language.Python);
+        _textMateInstallation.SetTheme(_textMateRegistryOptions.LoadTheme(theme));
+    }
+
+    private void ApplyLanguageHighlighting(Language language)
+    {
+        if (_textMateInstallation is null || _textMateRegistryOptions is null)
+            return;
+
+        var languageDefinition = _textMateRegistryOptions.GetLanguageByExtension(language.GetLanguageExtension());
+        _textMateInstallation.SetGrammar(
+            _textMateRegistryOptions.GetScopeByLanguageId(languageDefinition.Id));
     }
 
     private void ApplyCodeTheme(string themeName)

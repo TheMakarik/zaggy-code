@@ -46,10 +46,9 @@ public partial class MainWindowViewModel : ViewModelBase
     public ObservableCollection<MapNumberItem> MapNumbers { get; } = [];
     public string AppIconPath => AssetPaths.Get("Asset.Icon");
 
-    public string FooterGameInfo =>
-        $"{CurrentRobotGame.Name} - Карта №{CurrentMapNumber} - Всего попыток: {Attempts}";
+    public string CurrentMapTitle => $"Карта №{CurrentMapNumber}";
 
-    private int CurrentMapNumber
+    public int CurrentMapNumber
     {
         get
         {
@@ -189,11 +188,12 @@ public partial class MainWindowViewModel : ViewModelBase
         InitializeStorageSynchronization();
         ObserveSettingsStorages();
 
-        this.WhenAnyValue(vm => vm.Attempts)
-            .Subscribe(_ => this.RaisePropertyChanged(nameof(FooterGameInfo)));
-
         this.WhenAnyValue(vm => vm.CurrentRobotMap)
-            .Subscribe(_ => this.RaisePropertyChanged(nameof(FooterGameInfo)));
+            .Subscribe(_ =>
+            {
+                this.RaisePropertyChanged(nameof(CurrentMapNumber));
+                this.RaisePropertyChanged(nameof(CurrentMapTitle));
+            });
 
         this.WhenAnyValue(vm => vm.IsDescriptionVisible)
             .Subscribe(_ =>
@@ -408,7 +408,7 @@ public partial class MainWindowViewModel : ViewModelBase
 
     private void StartRobotGameEngineCreation()
     {
-        _robotGameEngineCreation = CreateRobotGameEngineAsync();
+        _robotGameEngineCreation = CreateRobotGameEngineAsync(default);
 
         // Поле заполняется продолжением фоновой задачи создания движка.
         _ = _robotGameEngineCreation.ContinueWith(
@@ -418,7 +418,7 @@ public partial class MainWindowViewModel : ViewModelBase
             TaskScheduler.Default);
     }
 
-    private async Task<IRobotGameEngine> CreateRobotGameEngineAsync()
+    private async Task<IRobotGameEngine> CreateRobotGameEngineAsync(CancellationToken cancellationToken)
     {
         var (input, output) = await WaitForTerminalStreamsAsync();
 
@@ -431,7 +431,7 @@ public partial class MainWindowViewModel : ViewModelBase
             Map = CurrentRobotMap
         };
 
-        return await _robotGameEngineFactory.CreateAsync(engineDto);
+        return await _robotGameEngineFactory.CreateAsync(engineDto, cancellationToken);
     }
 
     private async Task<(TextReader Input, TextWriter Output)> WaitForTerminalStreamsAsync()
@@ -760,7 +760,9 @@ public partial class MainWindowViewModel : ViewModelBase
             Debug.Assert(_cancellationTokenSource is not null);
 
             var cancellationToken = _cancellationTokenSource.Token;
-            var engine = await GetRobotGameEngineAsync();
+            var engine = await CreateRobotGameEngineAsync(cancellationToken);
+
+            _logger.LogDebug("Выполняем код с движком {Language}", engine.ToString());
             var result = await engine.ExecuteAsync(code, cancellationToken, executionType);
 
             if (executionType != ExecutionType.AnalyzeOnly)

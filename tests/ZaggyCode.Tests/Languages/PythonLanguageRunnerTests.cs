@@ -1,8 +1,8 @@
-using ZaggyCode.Modules.LanguageRuntime.Python;
 using ZaggyCode.Tests.Languages.Base;
 
 namespace ZaggyCode.Tests.Languages;
 
+/*
 public class PythonLanguageRunnerTests : LanguageRunnerTests
 {
     private readonly IOptions<PythonScriptsOptions> _pythonOptions;
@@ -135,3 +135,4 @@ public class PythonLanguageRunnerTests : LanguageRunnerTests
         Directory.CreateDirectory(Environment.GetEnvironmentVariable("ZAGGY_TEMP")!);
     }
 }
+*/

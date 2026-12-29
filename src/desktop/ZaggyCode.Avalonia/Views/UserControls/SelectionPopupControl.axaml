@@ -1,0 +1,48 @@
+<UserControl
+    x:Class="ZaggyCode.Avalonia.Views.UserControls.SelectionPopupControl"
+    x:Name="Root"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:converters="clr-namespace:ZaggyCode.Avalonia.Views.Converters.Common"
+    xmlns:records="clr-namespace:ZaggyCode.Avalonia.ViewModels.Common.Records"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Popup
+        x:Name="SelectionPopup"
+        HorizontalOffset="{Binding HorizontalOffset, ElementName=Root}"
+        IsLightDismissEnabled="True"
+        IsOpen="{Binding IsOpen, ElementName=Root, Mode=TwoWay}"
+        Placement="{Binding Placement, ElementName=Root}"
+        PlacementTarget="{Binding Target, ElementName=Root}"
+        VerticalOffset="{Binding VerticalOffset, ElementName=Root}">
+        <Border
+            Background="{DynamicResource CardBackgroundBrush}"
+            BorderBrush="{DynamicResource BorderBrush}"
+            BorderThickness="1"
+            CornerRadius="{DynamicResource SmallCornerRadius}"
+            Padding="4">
+            <ScrollViewer
+                HorizontalScrollBarVisibility="Auto"
+                MaxWidth="{Binding MaxContentWidth, ElementName=Root}"
+                VerticalScrollBarVisibility="Disabled">
+                <ItemsControl ItemsSource="{Binding Entries, ElementName=Root}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="records:SelectionPopupItem">
+                            <Button
+                                Classes="speed-flyout-button"
+                                Command="{Binding SelectCommand}"
+                                CommandParameter="{Binding}"
+                                Content="{Binding Text}"
+                                IsEnabled="{Binding IsSelected, Converter={converters:InverseBooleanConverter}}"
+                                Margin="5,0" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Border>
+    </Popup>
+</UserControl>
