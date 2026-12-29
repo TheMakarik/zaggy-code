@@ -46,10 +46,9 @@ public partial class MainWindowViewModel : ViewModelBase
     public ObservableCollection<MapNumberItem> MapNumbers { get; } = [];
     public string AppIconPath => AssetPaths.Get("Asset.Icon");
 
-    public string FooterGameInfo =>
-        $"{CurrentRobotGame.Name} - Карта №{CurrentMapNumber} - Всего попыток: {Attempts}";
+    public string CurrentMapTitle => $"Карта №{CurrentMapNumber}";
 
-    private int CurrentMapNumber
+    public int CurrentMapNumber
     {
         get
         {
@@ -189,11 +188,12 @@ public partial class MainWindowViewModel : ViewModelBase
         InitializeStorageSynchronization();
         ObserveSettingsStorages();
 
-        this.WhenAnyValue(vm => vm.Attempts)
-            .Subscribe(_ => this.RaisePropertyChanged(nameof(FooterGameInfo)));
-
         this.WhenAnyValue(vm => vm.CurrentRobotMap)
-            .Subscribe(_ => this.RaisePropertyChanged(nameof(FooterGameInfo)));
+            .Subscribe(_ =>
+            {
+                this.RaisePropertyChanged(nameof(CurrentMapNumber));
+                this.RaisePropertyChanged(nameof(CurrentMapTitle));
+            });
 
         this.WhenAnyValue(vm => vm.IsDescriptionVisible)
             .Subscribe(_ =>

@@ -149,42 +149,20 @@
                         Classes="icon-button"
                         Content="{materialIcons:MaterialIconExt Kind=ContentSave}"
                         ToolTip.Tip="Сохранить" />
-                    <Button Classes="icon-button" ToolTip.Tip="Скорость">
-                        <TextBlock HorizontalAlignment="Center" Text="{Binding ExecutionSpeed}" />
-                        <Button.Flyout>
-                            <Flyout Placement="BottomEdgeAlignedLeft">
-                                <Border
-                                    Background="{DynamicResource CardBackgroundBrush}"
-                                    CornerRadius="{DynamicResource SmallCornerRadius}"
-                                    Padding="4">
-                                    <ItemsControl ItemsSource="{Binding Source={x:Type languageRuntime:ExecutionSpeed}, Converter={converters:EnumValuesConverter}}">
-                                        <ItemsControl.ItemsPanel>
-                                            <ItemsPanelTemplate>
-                                                <StackPanel Orientation="Horizontal" />
-                                            </ItemsPanelTemplate>
-                                        </ItemsControl.ItemsPanel>
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate x:DataType="x:String">
-                                                <Button
-                                                    Classes="speed-flyout-button"
-                                                    Command="{Binding DataContext.ChangeExecutionSpeedCommand, ElementName=ThisWindow}"
-                                                    CommandParameter="{Binding .}"
-                                                    Content="{Binding .}"
-                                                    Margin="5,0">
-                                                    <Button.IsEnabled>
-                                                        <MultiBinding Converter="{converters:IsNotEqualConverter}">
-                                                            <Binding Path="." />
-                                                            <Binding ElementName="ThisWindow" Path="DataContext.ExecutionSpeed" />
-                                                        </MultiBinding>
-                                                    </Button.IsEnabled>
-                                                </Button>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                </Border>
-                            </Flyout>
-                        </Button.Flyout>
-                    </Button>
+                    <Panel>
+                        <Button
+                            Classes="icon-button"
+                            Name="HorizontalSpeedButton"
+                            ToolTip.Tip="Скорость">
+                            <TextBlock HorizontalAlignment="Center" Text="{Binding ExecutionSpeed}" />
+                        </Button>
+                        <userControls:SelectionPopupControl
+                            ItemsSource="{Binding Source={x:Type languageRuntime:ExecutionSpeed}, Converter={converters:EnumValuesConverter}}"
+                            Placement="BottomEdgeAlignedLeft"
+                            SelectedItem="{Binding ExecutionSpeed}"
+                            SelectionCommand="{Binding ChangeExecutionSpeedCommand}"
+                            Target="{Binding ElementName=HorizontalSpeedButton}" />
+                    </Panel>
                     <Button
                         Classes="icon-button"
                         Command="{Binding OpenAboutCommand}"
@@ -776,42 +754,20 @@
                                 Classes="icon-button"
                                 Content="{materialIcons:MaterialIconExt Kind=ContentSave}"
                                 ToolTip.Tip="Сохранить" />
-                            <Button Classes="icon-button" ToolTip.Tip="Скорость">
-                                <TextBlock HorizontalAlignment="Center" Text="{Binding ExecutionSpeed}" />
-                                <Button.Flyout>
-                                    <Flyout Placement="RightEdgeAlignedTop">
-                                        <Border
-                                            Background="{DynamicResource CardBackgroundBrush}"
-                                            CornerRadius="{DynamicResource SmallCornerRadius}"
-                                            Padding="4">
-                                            <ItemsControl ItemsSource="{Binding Source={x:Type languageRuntime:ExecutionSpeed}, Converter={converters:EnumValuesConverter}}">
-                                                <ItemsControl.ItemsPanel>
-                                                    <ItemsPanelTemplate>
-                                                        <StackPanel Orientation="Horizontal" />
-                                                    </ItemsPanelTemplate>
-                                                </ItemsControl.ItemsPanel>
-                                                <ItemsControl.ItemTemplate>
-                                                    <DataTemplate x:DataType="x:String">
-                                                        <Button
-                                                            Classes="speed-flyout-button"
-                                                            Command="{Binding DataContext.ChangeExecutionSpeedCommand, ElementName=ThisWindow}"
-                                                            CommandParameter="{Binding .}"
-                                                            Content="{Binding .}"
-                                                            Margin="5,0">
-                                                            <Button.IsEnabled>
-                                                                <MultiBinding Converter="{converters:IsNotEqualConverter}">
-                                                                    <Binding Path="." />
-                                                                    <Binding ElementName="ThisWindow" Path="DataContext.ExecutionSpeed" />
-                                                                </MultiBinding>
-                                                            </Button.IsEnabled>
-                                                        </Button>
-                                                    </DataTemplate>
-                                                </ItemsControl.ItemTemplate>
-                                            </ItemsControl>
-                                        </Border>
-                                    </Flyout>
-                                </Button.Flyout>
-                            </Button>
+                            <Panel>
+                                <Button
+                                    Classes="icon-button"
+                                    Name="VerticalSpeedButton"
+                                    ToolTip.Tip="Скорость">
+                                    <TextBlock HorizontalAlignment="Center" Text="{Binding ExecutionSpeed}" />
+                                </Button>
+                                <userControls:SelectionPopupControl
+                                    ItemsSource="{Binding Source={x:Type languageRuntime:ExecutionSpeed}, Converter={converters:EnumValuesConverter}}"
+                                    Placement="RightEdgeAlignedTop"
+                                    SelectedItem="{Binding ExecutionSpeed}"
+                                    SelectionCommand="{Binding ChangeExecutionSpeedCommand}"
+                                    Target="{Binding ElementName=VerticalSpeedButton}" />
+                            </Panel>
                         </StackPanel>
 
                         <StackPanel
@@ -978,22 +934,14 @@
                                         <Button
                                             Classes="window-control"
                                             Command="{Binding ChangeTerminalVisibilityCommand}"
-                                            Padding="4"
                                             ToolTip.Tip="Свернуть терминал">
-                                            <materialIcons:MaterialIcon
-                                                Height="12"
-                                                Kind="Minus"
-                                                Width="12" />
+                                            <materialIcons:MaterialIcon Kind="Minus" />
                                         </Button>
                                         <Button
                                             Classes="window-control close"
                                             Command="{Binding CloseTheTerminalCommand}"
-                                            Padding="4"
                                             ToolTip.Tip="Закрыть терминал">
-                                            <materialIcons:MaterialIcon
-                                                Height="12"
-                                                Kind="Close"
-                                                Width="12" />
+                                            <materialIcons:MaterialIcon Kind="Close" />
                                         </Button>
                                     </StackPanel>
                                 </Grid>
@@ -1032,12 +980,55 @@
                 Grid.Row="5"
                 Padding="11,3.3">
                 <Grid>
-                    <TextBlock
-                        FontSize="13.2"
+                    <StackPanel
                         HorizontalAlignment="Left"
-                        Name="FooterText"
-                        Text="{Binding FooterGameInfo}"
-                        VerticalAlignment="Center" />
+                        Orientation="Horizontal"
+                        Spacing="6"
+                        VerticalAlignment="Center">
+                        <TextBlock
+                            FontSize="13.2"
+                            Text="{Binding CurrentRobotGame.Name}"
+                            VerticalAlignment="Center" />
+                        <TextBlock
+                            FontSize="13.2"
+                            Text="-"
+                            VerticalAlignment="Center" />
+                        <Panel>
+                            <Button
+                                Classes="footer-status"
+                                Name="MapSelectionButton"
+                                ToolTip.Tip="Выбрать карту">
+                                <StackPanel
+                                    Orientation="Horizontal"
+                                    Spacing="4">
+                                    <materialIcons:MaterialIcon
+                                        Height="15.4"
+                                        Kind="MapOutline"
+                                        VerticalAlignment="Center"
+                                        Width="15.4" />
+                                    <TextBlock
+                                        FontSize="12.1"
+                                        Text="{Binding CurrentMapTitle}"
+                                        VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                            <userControls:SelectionPopupControl
+                                ItemsSource="{Binding MapNumbers}"
+                                Placement="Top"
+                                SelectedItem="{Binding CurrentMapNumber}"
+                                SelectionCommand="{Binding SelectMapCommand}"
+                                Target="{Binding ElementName=MapSelectionButton}"
+                                VerticalOffset="-4" />
+                        </Panel>
+                        <TextBlock
+                            FontSize="13.2"
+                            Text="-"
+                            VerticalAlignment="Center" />
+                        <TextBlock
+                            FontSize="13.2"
+                            Text="{Binding Attempts, StringFormat='Всего попыток: {0}'}"
+                            VerticalAlignment="Center" />
+                    </StackPanel>
                     <ContentControl
                         HorizontalAlignment="Right"
                         VerticalAlignment="Center"
