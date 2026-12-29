@@ -48,7 +48,6 @@ public class RobotGameEngineFactoryTests
             A.Fake<IRobotGameMapProxy>(),
             A.Fake<IRobotGameEditorProxy>(),
             backgroundTaskHelper,
-            Options.Create(CreateSpeedOptions()),
             A.Fake<ILogger<RobotGameEngine>>());
 
         // Act
@@ -58,16 +57,6 @@ public class RobotGameEngineFactoryTests
         engine.State.Map.Should().BeSameAs(selectedMap);
         executorMap.Should().BeSameAs(selectedMap);
     }
-
-    private static SpeedMillisecondsOptions CreateSpeedOptions() => new()
-    {
-        X1 = 1000,
-        X2 = 500,
-        X5 = 200,
-        X10 = 100,
-        X20 = 50,
-        SleepChunk = 50
-    };
 
     private static RobotMap CreateMap(int size, int spawnX, int spawnY)
     {
