@@ -1,9 +1,16 @@
 <UserControl
+    Background="Transparent"
+    ClipToBounds="True"
+    HorizontalContentAlignment="Stretch"
+    VerticalContentAlignment="Stretch"
     x:Class="ZaggyCode.Avalonia.Views.UserControls.MapControl"
     xmlns="https://github.com/avaloniaui"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    HorizontalContentAlignment="Stretch"
-    VerticalContentAlignment="Stretch">
+    xmlns:behaviors="clr-namespace:ZaggyCode.Avalonia.Views.Behaviors"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Interaction.Behaviors>
+        <behaviors:MapViewportBehavior />
+    </Interaction.Behaviors>
 
     <!--  Точки карты рисуются в MapControl.Render: визуального дерева на клетку нет.  -->
     <Canvas

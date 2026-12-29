@@ -141,6 +141,18 @@ public sealed partial class MapControl : UserControl
         set => SetValue(FixedCellSizeProperty, value);
     }
 
+    public double Zoom
+    {
+        get => GetValue(ZoomProperty);
+        set => SetValue(ZoomProperty, value);
+    }
+
+    public PixelOffset PanOffset
+    {
+        get => GetValue(PanOffsetProperty);
+        set => SetValue(PanOffsetProperty, value);
+    }
+
     public Thickness MarginUnits
     {
         get => GetValue(MarginUnitsProperty);
@@ -201,6 +213,12 @@ public sealed partial class MapControl : UserControl
     public static readonly StyledProperty<double> FixedCellSizeProperty =
         AvaloniaProperty.Register<MapControl, double>(nameof(FixedCellSize), 0.0);
 
+    public static readonly StyledProperty<double> ZoomProperty =
+        AvaloniaProperty.Register<MapControl, double>(nameof(Zoom), 1.0);
+
+    public static readonly StyledProperty<PixelOffset> PanOffsetProperty =
+        AvaloniaProperty.Register<MapControl, PixelOffset>(nameof(PanOffset), new PixelOffset(0, 0));
+
     public static readonly StyledProperty<Thickness> MarginUnitsProperty =
         AvaloniaProperty.Register<MapControl, Thickness>(nameof(MarginUnits), new Thickness(0));
 
@@ -223,6 +241,7 @@ public sealed partial class MapControl : UserControl
         if (change.Property == MapProperty)
         {
             SetMap(change.NewValue as RobotMap);
+            ResetView();
             Reset();
             InvalidateMeasure();
             InvalidateVisual();
@@ -238,6 +257,11 @@ public sealed partial class MapControl : UserControl
         else if (IsLayoutProperty(change.Property))
         {
             InvalidateMeasure();
+            InvalidateVisual();
+        }
+        else if (IsViewportProperty(change.Property))
+        {
+            ArrangeRobot(Bounds.Size);
             InvalidateVisual();
         }
         else if (IsBrushProperty(change.Property))
@@ -260,6 +284,10 @@ public sealed partial class MapControl : UserControl
     private static bool IsLayoutProperty(AvaloniaProperty property)
         => property == FixedCellSizeProperty
            || property == MarginUnitsProperty;
+
+    private static bool IsViewportProperty(AvaloniaProperty property)
+        => property == ZoomProperty
+           || property == PanOffsetProperty;
 
     private static bool IsBrushProperty(AvaloniaProperty property)
         => property == SeaBrushProperty
@@ -1236,6 +1264,12 @@ public sealed partial class MapControl : UserControl
         }
     }
 
+    public void ResetView()
+    {
+        Zoom = 1.0;
+        PanOffset = new PixelOffset(0, 0);
+    }
+
     private MapLayout CalculateLayout(Size size)
     {
         int columns = _map?.Width ?? 0;
@@ -1246,15 +1280,18 @@ public sealed partial class MapControl : UserControl
         double totalColumns = columns + MarginUnits.Left + MarginUnits.Right;
         double totalRows = rows + MarginUnits.Top + MarginUnits.Bottom;
 
-        double cell = FixedCellSize > 0
+        double baseCell = FixedCellSize > 0
             ? FixedCellSize
             : Math.Clamp(Math.Min(size.Width / totalColumns, size.Height / totalRows), MinCellSize, MaxCellSize);
+
+        double zoom = HasUsableDimension(Zoom) ? Zoom : 1.0;
+        double cell = baseCell * zoom;
 
         double contentWidth = cell * totalColumns;
         double contentHeight = cell * totalRows;
 
-        double offsetX = (size.Width - contentWidth) / 2.0 + cell * MarginUnits.Left;
-        double offsetY = (size.Height - contentHeight) / 2.0 + cell * MarginUnits.Top;
+        double offsetX = (size.Width - contentWidth) / 2.0 + cell * MarginUnits.Left + PanOffset.X;
+        double offsetY = (size.Height - contentHeight) / 2.0 + cell * MarginUnits.Top + PanOffset.Y;
 
         return new MapLayout(new PixelOffset(offsetX, offsetY), cell);
     }
