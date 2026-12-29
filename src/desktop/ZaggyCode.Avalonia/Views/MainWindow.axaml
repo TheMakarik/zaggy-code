@@ -382,6 +382,18 @@
                                     Icon="{materialIcons:MaterialIconExt Kind=KeyboardSettings}" />
                                 <MenuItem Header="Python" Icon="{materialIcons:MaterialIconExt Kind=LanguagePython}">
                                     <MenuItem
+                                        Command="{Binding ChangeLanguageCommand}"
+                                        CommandParameter="{x:Static languageRuntime:Language.Python}"
+                                        Header="Выбрать этот язык"
+                                        Icon="{materialIcons:MaterialIconExt Kind=Check}">
+                                        <MenuItem.IsEnabled>
+                                            <MultiBinding Converter="{converters:IsNotEqualConverter}">
+                                                <Binding Path="SelectedLanguage" />
+                                                <Binding Source="{x:Static languageRuntime:Language.Python}" />
+                                            </MultiBinding>
+                                        </MenuItem.IsEnabled>
+                                    </MenuItem>
+                                    <MenuItem
                                         Header="Подавлять ввод и вывод"
                                         Icon="{materialIcons:MaterialIconExt Kind=ConsoleLine}"
                                         IsChecked="{Binding PythonSettings.SupressIo, Mode=TwoWay}"
@@ -395,6 +407,18 @@
                                         ToggleType="CheckBox" />
                                 </MenuItem>
                                 <MenuItem Header="C#" Icon="{materialIcons:MaterialIconExt Kind=LanguageCsharp}">
+                                    <MenuItem
+                                        Command="{Binding ChangeLanguageCommand}"
+                                        CommandParameter="{x:Static languageRuntime:Language.CSharp}"
+                                        Header="Выбрать этот язык"
+                                        Icon="{materialIcons:MaterialIconExt Kind=Check}">
+                                        <MenuItem.IsEnabled>
+                                            <MultiBinding Converter="{converters:IsNotEqualConverter}">
+                                                <Binding Path="SelectedLanguage" />
+                                                <Binding Source="{x:Static languageRuntime:Language.CSharp}" />
+                                            </MultiBinding>
+                                        </MenuItem.IsEnabled>
+                                    </MenuItem>
                                     <MenuItem
                                         Header="Использовать операторы верхнего уровня"
                                         Icon="{materialIcons:MaterialIconExt Kind=FormatListNumbered}"
@@ -622,6 +646,18 @@
                                         Icon="{materialIcons:MaterialIconExt Kind=KeyboardSettings}" />
                                     <MenuItem Header="Python" Icon="{materialIcons:MaterialIconExt Kind=LanguagePython}">
                                         <MenuItem
+                                            Command="{Binding ChangeLanguageCommand}"
+                                            CommandParameter="{x:Static languageRuntime:Language.Python}"
+                                            Header="Выбрать этот язык"
+                                            Icon="{materialIcons:MaterialIconExt Kind=Check}">
+                                            <MenuItem.IsEnabled>
+                                                <MultiBinding Converter="{converters:IsNotEqualConverter}">
+                                                    <Binding Path="SelectedLanguage" />
+                                                    <Binding Source="{x:Static languageRuntime:Language.Python}" />
+                                                </MultiBinding>
+                                            </MenuItem.IsEnabled>
+                                        </MenuItem>
+                                        <MenuItem
                                             Header="Подавлять ввод и вывод"
                                             Icon="{materialIcons:MaterialIconExt Kind=ConsoleLine}"
                                             IsChecked="{Binding PythonSettings.SupressIo, Mode=TwoWay}"
@@ -635,6 +671,18 @@
                                             ToggleType="CheckBox" />
                                     </MenuItem>
                                     <MenuItem Header="C#" Icon="{materialIcons:MaterialIconExt Kind=LanguageCsharp}">
+                                        <MenuItem
+                                            Command="{Binding ChangeLanguageCommand}"
+                                            CommandParameter="{x:Static languageRuntime:Language.CSharp}"
+                                            Header="Выбрать этот язык"
+                                            Icon="{materialIcons:MaterialIconExt Kind=Check}">
+                                            <MenuItem.IsEnabled>
+                                                <MultiBinding Converter="{converters:IsNotEqualConverter}">
+                                                    <Binding Path="SelectedLanguage" />
+                                                    <Binding Source="{x:Static languageRuntime:Language.CSharp}" />
+                                                </MultiBinding>
+                                            </MenuItem.IsEnabled>
+                                        </MenuItem>
                                         <MenuItem
                                             Header="Использовать операторы верхнего уровня"
                                             Icon="{materialIcons:MaterialIconExt Kind=FormatListNumbered}"
