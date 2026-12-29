@@ -917,11 +917,11 @@
                                         VerticalAlignment="Center">
                                         <materialIcons:MaterialIcon
                                             Foreground="{DynamicResource AccentBrush}"
-                                            Height="14"
+                                            Height="18"
                                             Kind="Terminal"
-                                            Width="14" />
+                                            Width="18" />
                                         <TextBlock
-                                            FontSize="11"
+                                            FontSize="15"
                                             FontWeight="SemiBold"
                                             Text="Терминал"
                                             VerticalAlignment="Center" />
