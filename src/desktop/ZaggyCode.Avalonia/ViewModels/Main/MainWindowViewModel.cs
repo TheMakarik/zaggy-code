@@ -275,7 +275,7 @@ public partial class MainWindowViewModel : ViewModelBase
 
         var goal = points.First(point => point.X == size - 1 && point.Y == 0);
         goal.IsGoal = true;
-        goal.MakeRequireDrawOnGoalBold = true;
+        //goal.MakeRequireDrawOnGoalBold = true;
 
         // Сплошная стена буквой Г: колонка 1 (снизу оставлен проход) + строка 1.
         for (var y = 1; y < size - 1; y++)

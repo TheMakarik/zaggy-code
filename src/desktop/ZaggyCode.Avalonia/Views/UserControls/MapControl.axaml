@@ -5,10 +5,10 @@
     HorizontalContentAlignment="Stretch"
     VerticalContentAlignment="Stretch">
 
+    <!--  Точки карты рисуются в MapControl.Render: визуального дерева на клетку нет.  -->
     <Canvas
         HorizontalAlignment="Stretch"
         VerticalAlignment="Stretch">
-        <Canvas x:Name="CellsCanvas" ZIndex="0" />
         <Rectangle
             Fill="#C8FFFFFF"
             IsVisible="False"

@@ -15,18 +15,26 @@ public sealed partial class MapControl : UserControl
     private const double FlashPeakOpacity = 0.8;
     private const double DefaultDrawnOpacity = 0.5;
     private const double RobotScale = 0.7;
+    private const double CellBorderThickness = 1;
+    private const double CoinSizeFactor = 0.6;
+    private const double WallThicknessFactor = 0.15;
+    private const double DefaultRequireDrawMarkFraction = 0.25;
+    private const double DefaultRequireDrawMarkThickness = 2.0;
+    private const double RequireDrawMarkCanvasSize = 16.0;
+    private const double RequireDrawMarkInset = 1.0;
+    private const int GoalCellsPerSide = 8;
     private const int BumpDurationMilliseconds = 200;
     private const int FlashDurationMilliseconds = 200;
 
-    private readonly Dictionary<(int X, int Y), GamePoint> _points = [];
-    private readonly HashSet<(int X, int Y)> _drawnPoints = [];
-    private readonly HashSet<(int X, int Y)> _hiddenCoins = [];
-    private readonly Dictionary<PointControl, Image> _coinImages = [];
+    private readonly Dictionary<Cell, GamePoint> _points = [];
+    private readonly HashSet<Cell> _drawnPoints = [];
+    private readonly HashSet<Cell> _hiddenCoins = [];
+    private readonly ConcurrentQueue<PendingMove> _pendingMoves = [];
 
-    private PointControl[,] _cells = new PointControl[0, 0];
     private RobotMap? _map;
     private RobotDirection _robotDirection = RobotDirection.Down;
 
+    private IImage? _coin;
     private IImage? _front;
     private IImage? _back;
     private IImage? _left;
@@ -39,7 +47,7 @@ public sealed partial class MapControl : UserControl
 
     private CancellationTokenSource? _pumpCancellation;
     private CancellationTokenSource? _flashCancellation;
-    private readonly Queue<(Cell Target, RobotDirection Direction)> _pendingMoves = [];
+    private CancellationTokenSource? _collisionCancellation;
     private int _pumpGeneration;
     private bool _isPumpRunning;
     private bool _isDead;
@@ -215,10 +223,13 @@ public sealed partial class MapControl : UserControl
         if (change.Property == MapProperty)
         {
             SetMap(change.NewValue as RobotMap);
-            RebuildCells();
             Reset();
             InvalidateMeasure();
             InvalidateVisual();
+        }
+        else if (change.Property == CoinPathProperty)
+        {
+            ReloadCoin();
         }
         else if (IsSpritePathProperty(change.Property))
         {
@@ -262,32 +273,14 @@ public sealed partial class MapControl : UserControl
         if (map is null)
             return;
 
-        foreach (var point in map.Points)
-            _points[(point.X, point.Y)] = point;
+        foreach (GamePoint point in map.Points)
+            _points[new Cell(point.X, point.Y)] = point;
     }
 
-    private void RebuildCells()
+    private void ReloadCoin()
     {
-        CellsCanvas.Children.Clear();
-        _coinImages.Clear();
-
-        var columns = _map?.Width ?? 0;
-        var rows = _map?.Height ?? 0;
-        var cells = new PointControl[columns, rows];
-
-        for (var x = 0; x < columns; x++)
-        {
-            for (var y = 0; y < rows; y++)
-            {
-                _points.TryGetValue((x, y), out var point);
-                var cell = new PointControl { DataContext = point };
-                MapAssetPaths.SetCoinPath(cell, CoinPath);
-                cells[x, y] = cell;
-                CellsCanvas.Children.Add(cell);
-            }
-        }
-
-        _cells = cells;
+        _coin = LoadImage(CoinPath);
+        InvalidateVisual();
     }
 
     private void ReloadSprites()
@@ -307,13 +300,16 @@ public sealed partial class MapControl : UserControl
 
     private static IImage? LoadImage(string? path)
     {
-        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+        if (!CanLoadImage(path))
             return null;
 
-        return Path.GetExtension(path).Equals(".svg", StringComparison.OrdinalIgnoreCase)
-            ? new SvgImage { Source = SvgSource.Load(path) }
-            : new Bitmap(path);
+        return Path.GetExtension(path!).Equals(".svg", StringComparison.OrdinalIgnoreCase)
+            ? new SvgImage { Source = SvgSource.Load(path!) }
+            : new Bitmap(path!);
     }
+
+    private static bool CanLoadImage(string? path)
+        => !string.IsNullOrWhiteSpace(path) && File.Exists(path);
 
     public void Reset()
     {
@@ -324,7 +320,8 @@ public sealed partial class MapControl : UserControl
         }
 
         StopMoves();
-        _flashCancellation?.Cancel();
+        CancelCollisionAnimation();
+        CancelFlashAnimation();
 
         _isDead = false;
         _isLaggy = false;
@@ -332,15 +329,14 @@ public sealed partial class MapControl : UserControl
         _hiddenCoins.Clear();
         _robotDirection = RobotDirection.Down;
 
-        var spawn = _points.Values.FirstOrDefault(point => point.IsSpawn);
-        var column = spawn?.X ?? 0;
-        var row = spawn?.Y ?? 0;
+        GamePoint? spawn = _points.Values.FirstOrDefault(point => point.IsSpawn);
+        int column = spawn?.X ?? 0;
+        int row = spawn?.Y ?? 0;
 
         _renderPosition = new RenderPosition(column, row);
         _animationTarget = new Cell(column, row);
         RobotImage.IsVisible = true;
 
-        RefreshCoinVisibility();
         UpdateRobotSprite();
         ArrangeRobot(Bounds.Size);
         InvalidateVisual();
@@ -362,47 +358,49 @@ public sealed partial class MapControl : UserControl
 
     public void SetCellDrawn(int column, int row, bool drawn)
     {
+        Cell cell = new Cell(column, row);
         RunOnUiThread(() =>
         {
             if (drawn)
-                _drawnPoints.Add((column, row));
+                _drawnPoints.Add(cell);
             else
-                _drawnPoints.Remove((column, row));
+                _drawnPoints.Remove(cell);
         });
     }
 
     public void SetCellCollected(int column, int row, bool collected)
     {
+        Cell cell = new Cell(column, row);
         RunOnUiThread(() =>
         {
             if (collected)
-            {
-                _hiddenCoins.Add((column, row));
-                UpdateCoinVisibility(column, row);
-            }
+                _hiddenCoins.Add(cell);
             else
-            {
-                _hiddenCoins.Remove((column, row));
-                UpdateCoinVisibility(column, row);
-            }
+                _hiddenCoins.Remove(cell);
         });
     }
 
     public void FlashCell(int column, int row)
     {
-        var layout = CalculateLayout(Bounds.Size);
+        if (!Dispatcher.UIThread.CheckAccess())
+        {
+            Dispatcher.UIThread.Post(() => FlashCell(column, row));
+            return;
+        }
+
+        MapLayout layout = CalculateLayout(Bounds.Size);
         if (layout.CellSize <= 0)
             return;
 
-        _flashCancellation?.Cancel();
+        CancelFlashAnimation();
         _flashCancellation = new CancellationTokenSource();
 
         _flashCell = new Cell(column, row);
 
-        var offset = layout.Offset;
-        var cell = layout.CellSize;
-        var x = offset.X + column * cell;
-        var y = offset.Y + row * cell;
+        PixelOffset offset = layout.Offset;
+        double cell = layout.CellSize;
+        double x = offset.X + column * cell;
+        double y = offset.Y + row * cell;
 
         FlashOverlay.Width = cell;
         FlashOverlay.Height = cell;
@@ -411,7 +409,7 @@ public sealed partial class MapControl : UserControl
         Canvas.SetLeft(FlashOverlay, x);
         Canvas.SetTop(FlashOverlay, y);
 
-        var animation = new Animation
+        Animation animation = new Animation
         {
             Duration = TimeSpan.FromMilliseconds(FlashDurationMilliseconds),
             FillMode = FillMode.Forward,
@@ -438,6 +436,8 @@ public sealed partial class MapControl : UserControl
 
         _isDead = true;
         StopMoves();
+        CancelCollisionAnimation();
+        _collisionCancellation = new CancellationTokenSource();
 
         _renderPosition = new RenderPosition(column, row);
         _animationTarget = new Cell(column, row);
@@ -446,30 +446,25 @@ public sealed partial class MapControl : UserControl
         RobotImage.Source = _sad;
         RobotImage.IsVisible = true;
 
-        _ = RunCollisionAnimationAsync(attemptedDirection, column, row);
+        _ = RunCollisionAnimationAsync(attemptedDirection, column, row, _collisionCancellation.Token);
     }
 
-    private async Task RunCollisionAnimationAsync(RobotDirection? attemptedDirection, int column, int row)
+    private async Task RunCollisionAnimationAsync(
+        RobotDirection? attemptedDirection,
+        int column,
+        int row,
+        CancellationToken cancellationToken)
     {
-        var layout = CalculateLayout(Bounds.Size);
-        var cell = layout.CellSize;
-        var offset = layout.Offset;
+        MapLayout layout = CalculateLayout(Bounds.Size);
+        double cell = layout.CellSize;
 
-        if (cell > 0 && attemptedDirection is not null)
+        if (CanRunBumpAnimation(cell, attemptedDirection))
         {
-            var bump = attemptedDirection.Value switch
-            {
-                RobotDirection.Up => new CellOffset(0, -1),
-                RobotDirection.Down => new CellOffset(0, 1),
-                RobotDirection.Left => new CellOffset(-1, 0),
-                RobotDirection.Right => new CellOffset(1, 0),
-                _ => new CellOffset(0, 0)
-            };
-
-            var transform = new TranslateTransform();
+            CellOffset bump = ResolveBumpOffset(attemptedDirection!.Value);
+            TranslateTransform transform = new TranslateTransform();
             RobotImage.RenderTransform = transform;
 
-            var bumpAnimation = new Animation
+            Animation bumpAnimation = new Animation
             {
                 Duration = TimeSpan.FromMilliseconds(BumpDurationMilliseconds),
                 FillMode = FillMode.Forward,
@@ -507,16 +502,27 @@ public sealed partial class MapControl : UserControl
 
             try
             {
-                await bumpAnimation.RunAsync(RobotImage);
+                await bumpAnimation.RunAsync(RobotImage, cancellationToken);
             }
             catch (OperationCanceledException)
             {
+                return;
             }
 
             RobotImage.RenderTransform = null;
         }
 
-        await Task.Delay(TimeSpan.FromSeconds(Math.Max(0, SadSeconds)));
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(Math.Max(0, SadSeconds)), cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        if (cancellationToken.IsCancellationRequested)
+            return;
 
         _isDead = false;
         _isLaggy = true;
@@ -526,9 +532,21 @@ public sealed partial class MapControl : UserControl
         UpdateRobotSprite();
     }
 
+    private static bool CanRunBumpAnimation(double cell, RobotDirection? attemptedDirection)
+        => cell > 0 && attemptedDirection is not null;
+
+    private static CellOffset ResolveBumpOffset(RobotDirection direction) => direction switch
+    {
+        RobotDirection.Up => new CellOffset(0, -1),
+        RobotDirection.Down => new CellOffset(0, 1),
+        RobotDirection.Left => new CellOffset(-1, 0),
+        RobotDirection.Right => new CellOffset(1, 0),
+        _ => new CellOffset(0, 0)
+    };
+
     private void EnqueueMove(Cell target, RobotDirection direction)
     {
-        _pendingMoves.Enqueue((target, direction));
+        _pendingMoves.Enqueue(new PendingMove(target, direction));
 
         if (_isPumpRunning)
             return;
@@ -537,7 +555,7 @@ public sealed partial class MapControl : UserControl
         _pumpCancellation = new CancellationTokenSource();
         _isPumpRunning = true;
 
-        var generation = ++_pumpGeneration;
+        int generation = ++_pumpGeneration;
         _ = PlayPendingMovesAsync(generation, _pumpCancellation.Token);
     }
 
@@ -547,16 +565,18 @@ public sealed partial class MapControl : UserControl
     {
         try
         {
-            while (_pendingMoves.Count > 0)
+            while (true)
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
-                var (target, direction) = _pendingMoves.Dequeue();
-                _robotDirection = direction;
+                if (!_pendingMoves.TryDequeue(out PendingMove pendingMove))
+                    break;
+
+                _robotDirection = pendingMove.Direction;
                 _isLaggy = false;
                 UpdateRobotSprite();
 
-                await AnimateMoveAsync(target, cancellationToken);
+                await AnimateMoveAsync(pendingMove.Target, cancellationToken);
             }
         }
         catch (OperationCanceledException)
@@ -571,11 +591,11 @@ public sealed partial class MapControl : UserControl
 
     private async Task AnimateMoveAsync(Cell target, CancellationToken cancellationToken)
     {
-        var from = _animationTarget;
+        Cell from = _animationTarget;
         _renderPosition = new RenderPosition(from.Column, from.Row);
         _animationTarget = target;
 
-        var layout = CalculateLayout(Bounds.Size);
+        MapLayout layout = CalculateLayout(Bounds.Size);
         if (layout.CellSize <= 0)
         {
             _renderPosition = new RenderPosition(target.Column, target.Row);
@@ -585,17 +605,17 @@ public sealed partial class MapControl : UserControl
 
         ArrangeRobot(Bounds.Size);
 
-        var offset = layout.Offset;
-        var cell = layout.CellSize;
-        var fromX = offset.X + from.Column * cell;
-        var fromY = offset.Y + from.Row * cell;
-        var toX = offset.X + target.Column * cell;
-        var toY = offset.Y + target.Row * cell;
+        PixelOffset offset = layout.Offset;
+        double cell = layout.CellSize;
+        double fromX = offset.X + from.Column * cell;
+        double fromY = offset.Y + from.Row * cell;
+        double toX = offset.X + target.Column * cell;
+        double toY = offset.Y + target.Row * cell;
 
-        var transform = new TranslateTransform();
+        TranslateTransform transform = new TranslateTransform();
         RobotImage.RenderTransform = transform;
 
-        var animation = new Animation
+        Animation animation = new Animation
         {
             Duration = TimeSpan.FromSeconds(Math.Max(0, MoveStepSeconds)),
             Easing = new CubicEaseOut(),
@@ -652,157 +672,555 @@ public sealed partial class MapControl : UserControl
         RobotImage.RenderTransform = null;
     }
 
+    private void CancelCollisionAnimation()
+    {
+        _collisionCancellation?.Cancel();
+        _collisionCancellation?.Dispose();
+        _collisionCancellation = null;
+    }
+
+    private void CancelFlashAnimation()
+    {
+        _flashCancellation?.Cancel();
+        _flashCancellation?.Dispose();
+        _flashCancellation = null;
+        FlashOverlay.IsVisible = false;
+    }
+
     protected override Size MeasureOverride(Size availableSize)
     {
-        var columns = _map?.Width ?? 0;
-        var rows = _map?.Height ?? 0;
-        if (columns == 0 || rows == 0)
+        int columns = _map?.Width ?? 0;
+        int rows = _map?.Height ?? 0;
+        if (IsMapEmpty(columns, rows))
             return default;
 
-        var totalColumns = columns + MarginUnits.Left + MarginUnits.Right;
-        var totalRows = rows + MarginUnits.Top + MarginUnits.Bottom;
+        double totalColumns = columns + MarginUnits.Left + MarginUnits.Right;
+        double totalRows = rows + MarginUnits.Top + MarginUnits.Bottom;
 
-        double cell;
-        if (FixedCellSize > 0)
-        {
-            cell = FixedCellSize;
-        }
-        else
-        {
-            var widthPerCell = double.IsFinite(availableSize.Width) && availableSize.Width > 0
-                ? availableSize.Width / totalColumns
-                : FallbackCellSize;
+        double cell = FixedCellSize > 0
+            ? FixedCellSize
+            : CalculateAutoCellSize(availableSize, totalColumns, totalRows);
 
-            var heightPerCell = double.IsFinite(availableSize.Height) && availableSize.Height > 0
-                ? availableSize.Height / totalRows
-                : FallbackCellSize;
-
-            cell = Math.Clamp(Math.Min(widthPerCell, heightPerCell), MinCellSize, MaxCellSize);
-        }
-
-        var childSize = new Size(cell, cell);
         ApplyChildSizes(cell);
         base.MeasureOverride(availableSize);
 
         return new Size(totalColumns * cell, totalRows * cell);
     }
 
+    private static double CalculateAutoCellSize(Size availableSize, double totalColumns, double totalRows)
+    {
+        double widthPerCell = HasUsableDimension(availableSize.Width)
+            ? availableSize.Width / totalColumns
+            : FallbackCellSize;
+
+        double heightPerCell = HasUsableDimension(availableSize.Height)
+            ? availableSize.Height / totalRows
+            : FallbackCellSize;
+
+        return Math.Clamp(Math.Min(widthPerCell, heightPerCell), MinCellSize, MaxCellSize);
+    }
+
+    private static bool IsMapEmpty(int columns, int rows)
+        => columns == 0 || rows == 0;
+
+    private static bool HasUsableDimension(double value)
+        => double.IsFinite(value) && value > 0;
+
+    private static bool HasPositiveSize(Size size)
+        => size.Width > 0 && size.Height > 0;
+
+    private static bool HasPositiveSize(Rect rect)
+        => rect.Width > 0 && rect.Height > 0;
+
     private void ApplyChildSizes(double cell)
     {
-        var robotCell = cell * RobotScale;
+        double robotCell = cell * RobotScale;
         RobotImage.Width = robotCell;
         RobotImage.Height = robotCell;
         FlashOverlay.Width = cell;
         FlashOverlay.Height = cell;
-
-        foreach (var cellControl in _cells)
-        {
-            cellControl.Width = cell;
-            cellControl.Height = cell;
-        }
     }
 
     protected override Size ArrangeOverride(Size finalSize)
     {
-        ArrangeCells(finalSize);
         ArrangeRobot(finalSize);
         return base.ArrangeOverride(finalSize);
     }
 
     public override void Render(DrawingContext context)
     {
-        var size = Bounds.Size;
+        Size size = Bounds.Size;
         context.DrawRectangle(SeaBrush ?? Brush("MapBackgroundBrush"), null, new Rect(size));
 
-        var columns = _map?.Width ?? 0;
-        var rows = _map?.Height ?? 0;
-        if (columns == 0 || rows == 0)
+        int columns = _map?.Width ?? 0;
+        int rows = _map?.Height ?? 0;
+        if (IsMapEmpty(columns, rows))
             return;
 
-        var layout = CalculateLayout(size);
+        MapLayout layout = CalculateLayout(size);
         if (layout.CellSize <= 0)
             return;
 
-        var offset = layout.Offset;
-        var cell = layout.CellSize;
-        var defaultBrush = PaintedBrush ?? Brush("MapPaintedCellBrush");
+        MapBrushes brushes = ResolveMapBrushes();
+        List<CellRenderData> cells = BuildCellRenderData(rows, columns, layout.Offset, layout.CellSize);
 
-        for (var row = 0; row < rows; row++)
+        for (int index = 0; index < cells.Count; index++)
+            RenderPoint(context, cells, index, layout.CellSize, brushes);
+    }
+
+    private List<CellRenderData> BuildCellRenderData(int rows, int columns, PixelOffset offset, double cell)
+    {
+        List<CellRenderData> cells = new List<CellRenderData>(rows * columns);
+
+        for (int row = 0; row < rows; row++)
         {
-            for (var column = 0; column < columns; column++)
+            for (int column = 0; column < columns; column++)
             {
-                if (!_drawnPoints.Contains((column, row)))
+                Cell cellPosition = new Cell(column, row);
+                _points.TryGetValue(cellPosition, out GamePoint? point);
+
+                Rect cellRect = CreatePixelSnappedCellRect(cellPosition, offset, cell);
+                Rect borderRect = cellRect.Deflate(CellMargin(point));
+                if (!HasPositiveSize(borderRect))
                     continue;
 
-                _points.TryGetValue((column, row), out var point);
-                var brush = BrushFromHex(point?.CustomCoreDrewPointHex) ?? defaultBrush;
-                var opacity = point?.RequireDrawCustomOpacity ?? DefaultDrawnOpacity;
-                var rect = new Rect(offset.X + column * cell, offset.Y + row * cell, cell, cell);
+                CornerRadius cornerRadius = CellCornerRadius(point);
+                RoundedRect roundedBorderRect = new RoundedRect(borderRect, cornerRadius);
+                Rect contentRect = borderRect.Deflate(CellBorderThickness);
 
-                var cornerRadius = new CornerRadius(
-                    point?.CustomBorderRadiusLeftTop ?? 0,
-                    point?.CustomBorderRadiusRightTop ?? 0,
-                    point?.CustomBorderRadiusRightBottom ?? 0,
-                    point?.CustomBorderRadiusLeftBottom ?? 0);
-
-                using (context.PushOpacity(opacity))
-                    context.DrawRectangle(brush, null, new RoundedRect(rect, cornerRadius));
+                cells.Add(new CellRenderData(cellPosition, point, borderRect, cornerRadius, roundedBorderRect, contentRect));
             }
+        }
+
+        return cells;
+    }
+
+    private static Rect CreatePixelSnappedCellRect(Cell cellPosition, PixelOffset offset, double cell)
+    {
+        double left = Math.Round(offset.X + cellPosition.Column * cell);
+        double right = Math.Round(offset.X + (cellPosition.Column + 1) * cell);
+        double top = Math.Round(offset.Y + cellPosition.Row * cell);
+        double bottom = Math.Round(offset.Y + (cellPosition.Row + 1) * cell);
+
+        return new Rect(left, top, right - left, bottom - top);
+    }
+
+    // Клетка рисуется напрямую в DrawingContext.
+    private void RenderPoint(DrawingContext context, IReadOnlyList<CellRenderData> cells, int index, double cell, MapBrushes brushes)
+    {
+        CellRenderData cellData = cells[index];
+        Geometry? overlapClip = BuildExcludedOverlapGeometry(cells, index);
+
+        if (overlapClip is null)
+        {
+            RenderPointCore(context, cellData, cell, brushes);
+            return;
+        }
+
+        // Вычитаем перекрывающие верхние клетки, чтобы полупрозрачные цвета не смешивались дважды.
+        using (context.PushGeometryClip(overlapClip))
+            RenderPointCore(context, cellData, cell, brushes);
+    }
+
+    private void RenderPointCore(DrawingContext context, CellRenderData cellData, double cell, MapBrushes brushes)
+    {
+        using (context.PushClip(cellData.RoundedBorderRect))
+        {
+            DrawCellBackground(context, cellData.Point, cellData.BorderRect);
+            DrawGoalIfNeeded(context, cellData.Point, cellData.ContentRect, brushes);
+            DrawPaintedCellIfNeeded(context, cellData.Position, cellData.Point, cellData.BorderRect, brushes);
+            DrawWallsIfNeeded(context, cellData.Point, cellData.BorderRect, brushes);
+            DrawRequireMarkIfNeeded(context, cellData.Point, cellData.BorderRect, cellData.ContentRect, brushes);
+            DrawCoinIfNeeded(context, cellData.Position, cellData.Point, cellData.ContentRect, cell);
+        }
+
+        DrawCellBorder(context, cellData.Point, cellData.RoundedBorderRect, brushes);
+    }
+
+    private static Geometry? BuildExcludedOverlapGeometry(IReadOnlyList<CellRenderData> cells, int index)
+    {
+        CellRenderData current = cells[index];
+        Geometry? clipped = null;
+
+        for (int otherIndex = index + 1; otherIndex < cells.Count; otherIndex++)
+        {
+            CellRenderData other = cells[otherIndex];
+            if (!Overlaps(current.BorderRect, other.BorderRect))
+                continue;
+
+            clipped ??= CreateRoundedRectGeometry(current.BorderRect, current.CornerRadius);
+            Geometry otherGeometry = CreateRoundedRectGeometry(other.BorderRect, other.CornerRadius);
+            clipped = new CombinedGeometry(GeometryCombineMode.Exclude, clipped, otherGeometry);
+        }
+
+        return clipped;
+    }
+
+    private static bool Overlaps(Rect first, Rect second)
+        => first.Left < second.Right
+           && first.Right > second.Left
+           && first.Top < second.Bottom
+           && first.Bottom > second.Top;
+
+    private static Geometry CreateRoundedRectGeometry(Rect rect, CornerRadius cornerRadius)
+    {
+        if (HasZeroCornerRadius(cornerRadius))
+            return new RectangleGeometry(rect);
+
+        if (HasUniformCornerRadius(cornerRadius))
+            return new RectangleGeometry(rect, cornerRadius.TopLeft, cornerRadius.TopLeft);
+
+        double maxRadius = Math.Min(rect.Width, rect.Height) / 2.0;
+        double topLeft = Math.Clamp(cornerRadius.TopLeft, 0, maxRadius);
+        double topRight = Math.Clamp(cornerRadius.TopRight, 0, maxRadius);
+        double bottomRight = Math.Clamp(cornerRadius.BottomRight, 0, maxRadius);
+        double bottomLeft = Math.Clamp(cornerRadius.BottomLeft, 0, maxRadius);
+
+        StreamGeometry geometry = new StreamGeometry();
+        using (StreamGeometryContext geometryContext = geometry.Open())
+        {
+            geometryContext.BeginFigure(new Point(rect.Left + topLeft, rect.Top), true);
+            geometryContext.LineTo(new Point(rect.Right - topRight, rect.Top));
+            AppendCornerArc(geometryContext, new Point(rect.Right, rect.Top + topRight), topRight);
+            geometryContext.LineTo(new Point(rect.Right, rect.Bottom - bottomRight));
+            AppendCornerArc(geometryContext, new Point(rect.Right - bottomRight, rect.Bottom), bottomRight);
+            geometryContext.LineTo(new Point(rect.Left + bottomLeft, rect.Bottom));
+            AppendCornerArc(geometryContext, new Point(rect.Left, rect.Bottom - bottomLeft), bottomLeft);
+            geometryContext.LineTo(new Point(rect.Left, rect.Top + topLeft));
+            AppendCornerArc(geometryContext, new Point(rect.Left + topLeft, rect.Top), topLeft);
+            geometryContext.EndFigure(true);
+        }
+
+        return geometry;
+    }
+
+    private static void AppendCornerArc(StreamGeometryContext geometryContext, Point endPoint, double radius)
+    {
+        if (radius <= 0)
+            return;
+
+        geometryContext.ArcTo(endPoint, new Size(radius, radius), 0, false, SweepDirection.Clockwise);
+    }
+
+    private static bool HasZeroCornerRadius(CornerRadius cornerRadius)
+        => cornerRadius.TopLeft <= 0
+           && cornerRadius.TopRight <= 0
+           && cornerRadius.BottomRight <= 0
+           && cornerRadius.BottomLeft <= 0;
+
+    private static bool HasUniformCornerRadius(CornerRadius cornerRadius)
+        => cornerRadius.TopLeft == cornerRadius.TopRight
+           && cornerRadius.TopLeft == cornerRadius.BottomRight
+           && cornerRadius.TopLeft == cornerRadius.BottomLeft;
+
+    private static void DrawCellBackground(DrawingContext context, GamePoint? point, Rect borderRect)
+    {
+        IBrush? backgroundBrush = BrushFromHex(point?.CustomCoreBackgroundHex);
+        if (backgroundBrush is not null)
+            context.DrawRectangle(backgroundBrush, null, borderRect);
+    }
+
+    private static void DrawGoalIfNeeded(DrawingContext context, GamePoint? point, Rect contentRect, MapBrushes brushes)
+    {
+        if (!IsGoalCell(point))
+            return;
+
+        IBrush firstBrush = BrushFromHex(point!.CustomGoalFirstColorHex) ?? brushes.GoalFirst;
+        IBrush secondBrush = BrushFromHex(point.CustomGoalSecondColorHex) ?? brushes.GoalSecond;
+        DrawGoal(context, contentRect, firstBrush, secondBrush);
+    }
+
+    private void DrawPaintedCellIfNeeded(
+        DrawingContext context,
+        Cell cellPosition,
+        GamePoint? point,
+        Rect borderRect,
+        MapBrushes brushes)
+    {
+        if (!_drawnPoints.Contains(cellPosition))
+            return;
+
+        IBrush? customBrush = BrushFromHex(point?.CustomCoreDrewPointHex);
+        if (customBrush is not null)
+        {
+            context.DrawRectangle(customBrush, null, borderRect);
+            return;
+        }
+
+        using (context.PushOpacity(DefaultDrawnOpacity))
+            context.DrawRectangle(brushes.Painted, null, borderRect);
+    }
+
+    private static void DrawWallsIfNeeded(DrawingContext context, GamePoint? point, Rect borderRect, MapBrushes brushes)
+    {
+        if (!HasWalls(point))
+            return;
+
+        IBrush wallBrush = BrushFromHex(point!.CustomWallOnPointHex) ?? brushes.Wall;
+        IBrush? wallBorderBrush = BrushFromHex(point.CustomWallBorderOnPointHex);
+        IPen? wallBorderPen = wallBorderBrush is not null ? new Pen(wallBorderBrush, CellBorderThickness) : null;
+
+        if (point.WallType == RobotWallType.Full)
+        {
+            context.DrawRectangle(wallBrush, wallBorderPen, borderRect);
+            return;
+        }
+
+        CellWalls walls = ResolveWalls(point.WallType);
+        double wallWidth = borderRect.Width * WallThicknessFactor;
+        double wallHeight = borderRect.Height * WallThicknessFactor;
+
+        if (walls.Top)
+            context.DrawRectangle(wallBrush, wallBorderPen, new Rect(borderRect.X, borderRect.Y, borderRect.Width, wallHeight));
+        if (walls.Bottom)
+            context.DrawRectangle(wallBrush, wallBorderPen, new Rect(borderRect.X, borderRect.Bottom - wallHeight, borderRect.Width, wallHeight));
+        if (walls.Left)
+            context.DrawRectangle(wallBrush, wallBorderPen, new Rect(borderRect.X, borderRect.Y, wallWidth, borderRect.Height));
+        if (walls.Right)
+            context.DrawRectangle(wallBrush, wallBorderPen, new Rect(borderRect.Right - wallWidth, borderRect.Y, wallWidth, borderRect.Height));
+    }
+
+    private static void DrawRequireMarkIfNeeded(
+        DrawingContext context,
+        GamePoint? point,
+        Rect borderRect,
+        Rect contentRect,
+        MapBrushes brushes)
+    {
+        if (!ShouldDrawRequireMark(point, contentRect))
+            return;
+
+        double fraction = point!.RequireDrawMarkSize ?? DefaultRequireDrawMarkFraction;
+        double markWidth = borderRect.Width * fraction;
+        double markHeight = borderRect.Height * fraction;
+        if (!HasPositiveDimensions(markWidth, markHeight))
+            return;
+
+        double scaleX = markWidth / RequireDrawMarkCanvasSize;
+        double scaleY = markHeight / RequireDrawMarkCanvasSize;
+        double left = contentRect.Center.X - markWidth / 2.0;
+        double top = contentRect.Center.Y - markHeight / 2.0;
+        double insetX = scaleX * RequireDrawMarkInset;
+        double insetY = scaleY * RequireDrawMarkInset;
+        double baseThickness = point.RequireDrawMarkThickness ?? DefaultRequireDrawMarkThickness;
+        double scaledThickness = baseThickness * Math.Min(scaleX, scaleY);
+
+        Pen pen = new Pen(brushes.RequireDraw, scaledThickness, lineCap: PenLineCap.Round);
+        Point topLeft = new Point(left + insetX, top + insetY);
+        Point bottomRight = new Point(left + markWidth - insetX, top + markHeight - insetY);
+        Point topRight = new Point(left + markWidth - insetX, top + insetY);
+        Point bottomLeft = new Point(left + insetX, top + markHeight - insetY);
+
+        context.DrawLine(pen, topLeft, bottomRight);
+        context.DrawLine(pen, topRight, bottomLeft);
+    }
+
+    private void DrawCoinIfNeeded(
+        DrawingContext context,
+        Cell cellPosition,
+        GamePoint? point,
+        Rect contentRect,
+        double cell)
+    {
+        if (!ShouldDrawCoin(point, _coin, cellPosition, _hiddenCoins))
+            return;
+
+        DrawCoin(context, contentRect, cell);
+    }
+
+    private static void DrawCellBorder(DrawingContext context, GamePoint? point, RoundedRect roundedBorderRect, MapBrushes brushes)
+    {
+        if (!IsBorderVisible(point))
+            return;
+
+        IBrush? customBorderBrush = BrushFromHex(point?.CustomBorderHex);
+        IPen borderPen = customBorderBrush is not null
+            ? new Pen(customBorderBrush, CellBorderThickness)
+            : brushes.BorderPen;
+
+        context.DrawRectangle(null, borderPen, roundedBorderRect);
+    }
+
+    private static void DrawGoal(DrawingContext context, Rect contentRect, IBrush first, IBrush second)
+    {
+        double cellWidth = contentRect.Width / GoalCellsPerSide;
+        double cellHeight = contentRect.Height / GoalCellsPerSide;
+        if (!HasPositiveDimensions(cellWidth, cellHeight))
+            return;
+
+        for (int row = 0; row < GoalCellsPerSide; row++)
+            DrawGoalRow(context, row, contentRect.X, contentRect.Y + row * cellHeight, cellWidth, cellHeight, first, second);
+    }
+
+    private static void DrawGoalRow(
+        DrawingContext context,
+        int row,
+        double startX,
+        double startY,
+        double cellWidth,
+        double cellHeight,
+        IBrush first,
+        IBrush second)
+    {
+        for (int column = 0; column < GoalCellsPerSide; column++)
+        {
+            IBrush brush = (column + row) % 2 == 0 ? first : second;
+            Rect rect = new Rect(startX + column * cellWidth, startY, cellWidth, cellHeight);
+            context.DrawRectangle(brush, null, rect);
         }
     }
 
+    private void DrawCoin(DrawingContext context, Rect contentRect, double cell)
+    {
+        if (_coin is null)
+            return;
+
+        double coinSize = cell * CoinSizeFactor;
+        Rect rect = new Rect(
+            contentRect.Center.X - coinSize / 2.0,
+            contentRect.Center.Y - coinSize / 2.0,
+            coinSize,
+            coinSize);
+
+        context.DrawImage(_coin, rect);
+    }
+
+    private static bool IsGoalCell(GamePoint? point)
+        => point is not null && point.IsGoal;
+
+    private static bool HasWalls(GamePoint? point)
+        => point is not null && point.WallType != RobotWallType.None;
+
+    private static bool ShouldDrawRequireMark(GamePoint? point, Rect contentRect)
+        => point is not null && point.RequireDraw && HasPositiveSize(contentRect);
+
+    private static bool ShouldDrawCoin(GamePoint? point, IImage? coin, Cell cellPosition, HashSet<Cell> hiddenCoins)
+        => point is not null && point.HasCoin && coin is not null && !hiddenCoins.Contains(cellPosition);
+
+    private static bool IsBorderVisible(GamePoint? point)
+        => point?.CustomBorderVisible ?? true;
+
+    private static bool HasPositiveDimensions(double width, double height)
+        => width > 0 && height > 0;
+
+    private static CellWalls ResolveWalls(RobotWallType wallType) => new CellWalls(
+        HasTopWall(wallType),
+        HasBottomWall(wallType),
+        HasLeftWall(wallType),
+        HasRightWall(wallType));
+
+    private static bool HasTopWall(RobotWallType wallType)
+        => wallType is RobotWallType.Top
+            or RobotWallType.TopBottom
+            or RobotWallType.TopLeft
+            or RobotWallType.TopRight
+            or RobotWallType.TopBottomLeft
+            or RobotWallType.TopBottomRight
+            or RobotWallType.TopLeftRight
+            or RobotWallType.Full;
+
+    private static bool HasBottomWall(RobotWallType wallType)
+        => wallType is RobotWallType.Bottom
+            or RobotWallType.TopBottom
+            or RobotWallType.BottomLeft
+            or RobotWallType.BottomRight
+            or RobotWallType.TopBottomLeft
+            or RobotWallType.TopBottomRight
+            or RobotWallType.BottomLeftRight
+            or RobotWallType.Full;
+
+    private static bool HasLeftWall(RobotWallType wallType)
+        => wallType is RobotWallType.Left
+            or RobotWallType.TopLeft
+            or RobotWallType.BottomLeft
+            or RobotWallType.LeftRight
+            or RobotWallType.TopBottomLeft
+            or RobotWallType.TopLeftRight
+            or RobotWallType.BottomLeftRight
+            or RobotWallType.Full;
+
+    private static bool HasRightWall(RobotWallType wallType)
+        => wallType is RobotWallType.Right
+            or RobotWallType.TopRight
+            or RobotWallType.BottomRight
+            or RobotWallType.LeftRight
+            or RobotWallType.TopBottomRight
+            or RobotWallType.TopLeftRight
+            or RobotWallType.BottomLeftRight
+            or RobotWallType.Full;
+
+    private static Thickness CellMargin(GamePoint? point)
+    {
+        if (point is null)
+            return default;
+
+        return new Thickness(
+            point.CustomBorderMarginLeft ?? 0,
+            point.CustomBorderMarginTop ?? 0,
+            point.CustomBorderMarginRight ?? 0,
+            point.CustomBorderMarginBottom ?? 0);
+    }
+
+    private static CornerRadius CellCornerRadius(GamePoint? point)
+    {
+        if (point is null)
+            return default;
+
+        return new CornerRadius(
+            point.CustomBorderRadiusLeftTop ?? 0,
+            point.CustomBorderRadiusRightTop ?? 0,
+            point.CustomBorderRadiusRightBottom ?? 0,
+            point.CustomBorderRadiusLeftBottom ?? 0);
+    }
+
+    private MapBrushes ResolveMapBrushes()
+    {
+        IBrush border = Brush("MapPointBorderBrush");
+
+        return new MapBrushes(
+            PaintedBrush ?? Brush("MapPaintedCellBrush"),
+            Brush("MapWallBrush"),
+            Brush("MapRequireDrawBrush"),
+            Brush("GoalColor1Brush"),
+            Brush("GoalColor2Brush"),
+            new Pen(border, CellBorderThickness));
+    }
+
     private static IBrush? BrushFromHex(string? hex)
-        => string.IsNullOrWhiteSpace(hex) ? null : global::Avalonia.Media.Brush.Parse(hex);
+    {
+        if (string.IsNullOrWhiteSpace(hex))
+            return null;
+
+        return Color.TryParse(hex, out Color color)
+            ? new SolidColorBrush(color)
+            : null;
+    }
 
     private static IBrush Brush(string key)
     {
         if (Application.Current is null)
             return Brushes.Transparent;
 
-        return Application.Current.Resources.TryGetResource(key, null, out var resource) && resource is IBrush brush
-            ? brush
-            : Brushes.Transparent;
-    }
+        if (!Application.Current.Resources.TryGetResource(key, null, out object? resource))
+            return Brushes.Transparent;
 
-    private void ArrangeCells(Size finalSize)
-    {
-        if (finalSize.Width <= 0 || finalSize.Height <= 0)
-            return;
-
-        var layout = CalculateLayout(finalSize);
-        if (layout.CellSize <= 0)
-            return;
-
-        var offset = layout.Offset;
-        var cell = layout.CellSize;
-
-        for (var x = 0; x < _cells.GetLength(0); x++)
-        {
-            for (var y = 0; y < _cells.GetLength(1); y++)
-            {
-                var cellControl = _cells[x, y];
-                cellControl.Width = cell;
-                cellControl.Height = cell;
-                Canvas.SetLeft(cellControl, offset.X + x * cell);
-                Canvas.SetTop(cellControl, offset.Y + y * cell);
-            }
-        }
+        return resource as IBrush ?? Brushes.Transparent;
     }
 
     private void ArrangeRobot(Size finalSize)
     {
-        if (finalSize.Width <= 0 || finalSize.Height <= 0)
+        if (!HasPositiveSize(finalSize))
             return;
 
-        var layout = CalculateLayout(finalSize);
+        MapLayout layout = CalculateLayout(finalSize);
         if (layout.CellSize <= 0)
             return;
 
-        var offset = layout.Offset;
-        var cell = layout.CellSize;
+        PixelOffset offset = layout.Offset;
+        double cell = layout.CellSize;
 
-        var robotCell = cell * RobotScale;
-        var robotInset = (cell - robotCell) / 2;
+        double robotCell = cell * RobotScale;
+        double robotInset = (cell - robotCell) / 2.0;
 
         RobotImage.Width = robotCell;
         RobotImage.Height = robotCell;
@@ -820,23 +1238,23 @@ public sealed partial class MapControl : UserControl
 
     private MapLayout CalculateLayout(Size size)
     {
-        var columns = _map?.Width ?? 0;
-        var rows = _map?.Height ?? 0;
-        if (columns == 0 || rows == 0)
+        int columns = _map?.Width ?? 0;
+        int rows = _map?.Height ?? 0;
+        if (IsMapEmpty(columns, rows))
             return new MapLayout(new PixelOffset(0, 0), 0);
 
-        var totalColumns = columns + MarginUnits.Left + MarginUnits.Right;
-        var totalRows = rows + MarginUnits.Top + MarginUnits.Bottom;
+        double totalColumns = columns + MarginUnits.Left + MarginUnits.Right;
+        double totalRows = rows + MarginUnits.Top + MarginUnits.Bottom;
 
-        var cell = FixedCellSize > 0
+        double cell = FixedCellSize > 0
             ? FixedCellSize
             : Math.Clamp(Math.Min(size.Width / totalColumns, size.Height / totalRows), MinCellSize, MaxCellSize);
 
-        var contentWidth = cell * totalColumns;
-        var contentHeight = cell * totalRows;
+        double contentWidth = cell * totalColumns;
+        double contentHeight = cell * totalRows;
 
-        var offsetX = (size.Width - contentWidth) / 2.0 + cell * MarginUnits.Left;
-        var offsetY = (size.Height - contentHeight) / 2.0 + cell * MarginUnits.Top;
+        double offsetX = (size.Width - contentWidth) / 2.0 + cell * MarginUnits.Left;
+        double offsetY = (size.Height - contentHeight) / 2.0 + cell * MarginUnits.Top;
 
         return new MapLayout(new PixelOffset(offsetX, offsetY), cell);
     }
@@ -871,41 +1289,6 @@ public sealed partial class MapControl : UserControl
         _ => _frontLaggy
     };
 
-    private void UpdateCoinVisibility(int column, int row)
-    {
-        if (column < 0 || row < 0 || column >= _cells.GetLength(0) || row >= _cells.GetLength(1))
-            return;
-
-        var cell = _cells[column, row];
-        _points.TryGetValue((column, row), out var point);
-        var coinImage = GetCoinImage(cell);
-
-        if (coinImage is not null)
-            coinImage.IsVisible = point?.HasCoin == true && !_hiddenCoins.Contains((column, row));
-    }
-
-    // В PointControl единственный Image — это монета, отдельного имени у него нет.
-    private Image? GetCoinImage(PointControl cell)
-    {
-        if (_coinImages.TryGetValue(cell, out var image))
-            return image;
-
-        image = cell.GetVisualDescendants().OfType<Image>().FirstOrDefault();
-        if (image is not null)
-            _coinImages[cell] = image;
-
-        return image;
-    }
-
-    private void RefreshCoinVisibility()
-    {
-        for (var column = 0; column < _cells.GetLength(0); column++)
-        {
-            for (var row = 0; row < _cells.GetLength(1); row++)
-                UpdateCoinVisibility(column, row);
-        }
-    }
-
     private void RunOnUiThread(System.Action action)
     {
         if (Dispatcher.UIThread.CheckAccess())
@@ -939,3 +1322,19 @@ public sealed partial class MapControl : UserControl
         }
     }
 }
+
+internal sealed record MapBrushes(
+    IBrush Painted,
+    IBrush Wall,
+    IBrush RequireDraw,
+    IBrush GoalFirst,
+    IBrush GoalSecond,
+    IPen BorderPen);
+
+internal readonly record struct CellRenderData(
+    Cell Position,
+    GamePoint? Point,
+    Rect BorderRect,
+    CornerRadius CornerRadius,
+    RoundedRect RoundedBorderRect,
+    Rect ContentRect);
